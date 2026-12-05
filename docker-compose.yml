@@ -1,0 +1,76 @@
+services:
+  api:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    ports:
+      - "47121:47121"
+    environment:
+      KMLOPS_DATA_DIR: /data
+      KMLOPS_ROLE: api
+      KMLOPS_EMBEDDED_WORKER: "0"
+      KMLOPS_ROOT: /app
+      KMLOPS_WEB_ORIGINS: http://127.0.0.1:47123,http://localhost:47123
+      KMLOPS_ADMIN_USERNAME: admin
+      KMLOPS_ADMIN_PASSWORD: changeme-admin
+      KMLOPS_CVAT_URL: http://cvat_server:8080
+      KMLOPS_CVAT_UI_URL: http://localhost:8080
+      KMLOPS_CVAT_USERNAME: cvat
+      KMLOPS_CVAT_PASSWORD: cvat-local
+      KMLOPS_CVAT_WEBHOOK_SECRET: change-me-webhook
+      KMLOPS_PUBLIC_API_URL: http://api:47121
+      KMLOPS_CVAT_MODE: auto
+    volumes:
+      - kmlops-data:/data
+    networks:
+      - kmlops
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:47121/api/health')",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 25s
+
+  worker:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    environment:
+      KMLOPS_DATA_DIR: /data
+      KMLOPS_ROLE: worker
+      KMLOPS_ROOT: /app
+    volumes:
+      - kmlops-data:/data
+    networks:
+      - kmlops
+    command: ["python", "-m", "app.worker"]
+    depends_on:
+      api:
+        condition: service_healthy
+
+  web:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_API_BASE: http://127.0.0.1:47121
+    ports:
+      - "47123:47123"
+    networks:
+      - kmlops
+    depends_on:
+      api:
+        condition: service_healthy
+
+networks:
+  kmlops:
+    name: kmlops
+
+volumes:
+  kmlops-data:

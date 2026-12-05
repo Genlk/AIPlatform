@@ -1,1 +1,200 @@
-# AIPlatform
+# KMLOPS
+
+KMLOPS 是一个可以在笔记本或三到五台机器上跑起来的通用机器学习 / 深度学习平台骨架。它管图像、视频和文本数据集，图像按任务类型训练，把模型导出成 ONNX，再用插件转换成不同芯片能带走的包。视频和文本目前只入库和版本化。
+
+平台保持通用：没有具体公司、产品或业务场景。仓库里的示例是程序画出来的常见物体（人、自行车、汽车、狗、瓶子）。
+
+## 它做什么
+
+1. **数据集。** 图像的标注格式是 COCO JSON，折线写在可选的 `polyline` 字段。视频和文本共用同一套版本。文件放在本地磁盘（或一块共享卷）上。
+2. **任务目录。** 目标检测、实例分割、图像分类、关键点、折线检测。训练入口统一为：数据版本、配置、框架、指标。
+3. **训练适配器。** 框架可以替换。训练和部署的边界是 ONNX。
+4. **芯片插件。** 输入 ONNX、校准图片和量化配置，输出一个压缩包。不绑定厂商工具链。
+
+不使用数据湖、特征仓库或额外的版本管理系统。一块本地目录就够了。
+
+## 架构
+
+```text
+网页 (47123)  →  API (47121)  →  SQLite + 本地目录
+                      ↑
+                 任务执行器
+                      │
+        数据集版本 → 按任务投影 → 训练适配器 → ONNX
+                                              │
+                                         芯片插件 → 压缩包
+```
+
+| 目录 | 作用 |
+| --- | --- |
+| `backend/app/coco` | 校验 COCO，并按任务投影 |
+| `backend/app/training` | 训练适配器。`pytorch` 可运行，`external` 是占位 |
+| `backend/app/plugins` | 芯片转换插件 |
+| `sample_data/coco_mini` | 内置微型示例 |
+| `data/` | 运行时数据，不提交到仓库 |
+
+折线是唯一的格式扩展：标注对象上的 `polyline`，扁平点列，写法和 COCO 多边形一样。其余字段保持标准 COCO。不认识这个字段的训练器可以忽略它。
+
+更丰富的几何可以派生更简单的几何，例如多边形、折线或关键点可以生成矩形框。只有框的标注不会被编造成掩码或折线。
+
+## 用 Docker 启动
+
+需要 Docker Compose。只启动平台：
+
+```bash
+docker compose up --build
+```
+
+平台和官方 CVAT Community 一起启动：
+
+```bash
+bash scripts/up.sh
+```
+
+`scripts/up.sh` 会把 CVAT 的发布标签克隆到 `third_party/cvat`（不提交、不改源码），创建名为 `kmlops` 的网络，再启动两边。默认标签是 `v2.28.0`，可以用环境变量 `CVAT_VERSION` 换。
+
+- 网页：<http://127.0.0.1:47123>
+- API 文档：<http://127.0.0.1:47121/docs>
+- 标注界面：<http://localhost:8080>
+
+第一次构建会下载 PyTorch CPU 包，镜像比较大。CVAT 还会拉它自己的镜像。`api` 提供接口并在首次启动时导入示例数据集，`worker` 执行训练和转换，`web` 是网页。三者共用一块名为 `kmlops-data` 的卷。
+
+浏览器访问的是本机 API 地址 `http://127.0.0.1:47121`。网页和 API 使用同一个主机名，例如都用 `127.0.0.1`。登录 cookie 记在 API 的主机上，页面主机名要和它一致。如果网页和 API 不在同一台机器上，构建网页时改 `NEXT_PUBLIC_API_BASE`，并把它写进 `KMLOPS_WEB_ORIGINS`。
+
+停止平台：
+
+```bash
+docker compose down
+```
+
+停止标注服务时，在 `third_party/cvat` 里执行 `docker compose down`。
+
+## 登录
+
+首次启动会创建默认工作区和管理员：
+
+- 用户名 `admin`
+- 密码 `changeme-admin`
+
+登录后在「账号」页修改。启动前也可以设置 `KMLOPS_ADMIN_USERNAME` 和 `KMLOPS_ADMIN_PASSWORD`。已经存在的管理员不会被重置，除非再设 `KMLOPS_ADMIN_RESET=1` 启动一次。
+
+角色：
+
+| 角色 | 能做的事 |
+| --- | --- |
+| 管理员 | 账号、审计、删除数据集，以及成员能做的事 |
+| 成员 | 导入、训练、转换、创建标注任务并冻结版本 |
+| 标注员 | 浏览数据集，打开标注链接 |
+
+组织目录和单点登录还没接。入口在 `backend/app/auth/providers.py`，用 `KMLOPS_IDENTITY_PROVIDER` 选择，本阶段只有 `local`。
+
+## 标注服务
+
+平台不自带画框界面，使用官方 CVAT Community 的 REST 接口和回调。
+
+| 变量 | 作用 |
+| --- | --- |
+| `KMLOPS_CVAT_URL` | 平台访问 CVAT 的地址。Compose 里是 `http://cvat_server:8080` |
+| `KMLOPS_CVAT_UI_URL` | 浏览器打开任务的地址，默认 `http://localhost:8080` |
+| `KMLOPS_CVAT_USERNAME` / `KMLOPS_CVAT_PASSWORD` | CVAT 账号。`scripts/up.sh` 创建 `cvat` / `cvat-local` |
+| `KMLOPS_CVAT_WEBHOOK_SECRET` | 回调签名密钥。请求头是 `X-Signature-256: sha256=` 加上正文的 HMAC-SHA256 |
+| `KMLOPS_PUBLIC_API_URL` | CVAT 能访问到的平台地址。本机 Compose 是 `http://api:47121` |
+| `KMLOPS_CVAT_MODE` | `auto`、`live` 或 `simulate`。没有地址时自动变成演练 |
+
+创建任务时，平台会建立 CVAT 项目和任务、上传图像或视频、同步类别。带关键点的类别建成 skeleton，其余类别用 `any`，这样可以画框、多边形、掩码和折线。每个类别带一个 `text` 属性，用来记图像里的文字。
+
+完成后，CVAT 向 `/api/cvat/webhook` 发送 `update:job` 或 `update:task`。签名不对会拒绝。平台导出 COCO 1.0（框、多边形、掩码）和 COCO Keypoints。官方 COCO 不含折线，所以再导出 Datumaro 1.0，必要时用 CVAT XML，把折线写入 `polyline`。然后冻结一个新版本。回调没到时，在数据集页点「手动导出并冻结」。
+
+多台机器时，让 CVAT 的 webhook 容器能访问 `KMLOPS_PUBLIC_API_URL`，平台容器能访问 `KMLOPS_CVAT_URL`。`deploy/cvat.override.yml` 把 CVAT 的服务接到同一个 `kmlops` 网络。不要假设 CVAT 企业版的单点登录。
+
+没启动 CVAT 时，页面会提供「演练冻结」。它只是把当前版本抄成新版本，用来检查回写，不会打开绘图界面。
+
+## 视频和文本
+
+视频 JSON 包含 `videos`、`categories`、`tracks`、`segments`。`tracks.frames` 可以有 `bbox`、`polyline` 和帧号；跟踪编号放在 `track_id`。`segments` 用 `start_sec` 和 `end_sec` 表示片段分类。网页可以预览文件并把这份数据送到 CVAT。这一阶段没有视频训练。
+
+文本有两条路：
+
+- 图像里的文字：留在 COCO 标注的可选 `text` 字段，或由 CVAT 的 `text` 属性回写。
+- 纯文档：JSONL，每行 `id`、`text`、`labels`、`spans`（`start`、`end`、`label`）。图像文字也可以单独导入，并带 `image` 和 `bbox`。
+
+外部文本标注器实现 `backend/app/text_annotators` 里的 `create_task` 和 `pull`，登记到那个目录的列表。当前的 `external` 会返回未实现，并提示改用 JSONL。平台不会编造标注结果。
+
+## 不用 Docker 启动
+
+```bash
+bash scripts/dev.sh
+```
+
+脚本会创建虚拟环境、安装 PyTorch CPU 与后端依赖、安装前端依赖，然后同时启动 API 和网页。端口与上面相同。按 Ctrl+C 停止。
+
+只跑测试：
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install torch==2.5.1 --index-url https://download.pytorch.org/whl/cpu
+pip install -r backend/requirements.txt
+cd backend && python -m pytest
+```
+
+## 导入 COCO
+
+网页「数据集 → 导入」支持三种方式：
+
+- **内置示例**：直接载入 `sample_data/coco_mini`。
+- **ZIP**：包内有一个包含 `images`、`annotations`、`categories` 的 JSON，以及 `file_name` 指向的图片。
+- **JSON + 图片**：同时选择标注文件和图片文件。
+
+也可以在某个数据集上「追加版本」。旧版本保留，训练时选择版本号。
+
+示例里有意混放了几种几何：有的实例只有框，有的只有多边形，有的带 `polyline`，人的标注带有 COCO 人体关键点。打开数据集详情可以开关矩形框、分割、关键点和折线；「任务视图」里能看到派生框（虚线）和被丢掉的标注数量。
+
+重新生成示例：
+
+```bash
+python scripts/generate_sample_coco.py
+```
+
+## 从示例训练到 ONNX
+
+1. 打开网页中的示例数据集，确认能看到图片和折线。
+2. 进入「训练」。数据集选示例，任务选 **图像分类**，框架选 **PyTorch**。
+3. 默认 4 个轮次、边长 96。提交后页面会显示损失和日志。
+4. 完成后下载 ONNX。文件会经过 ONNX 检查器。
+5. 进入「芯片转换」，选择该产物。可以打成通用运行时包（附带少量图片的输出范围），或做动态 INT8 量化。
+
+检测、分割、关键点和折线也能用同一个 PyTorch 适配器训练。示例网络每张图片只监督一个主实例（面积最大，折线则取最长的一条）。任务投影文件仍保留全部实例，方便以后换成完整训练器。
+
+占位框架「外部框架」会明确失败，不会写入假的 ONNX。
+
+## 增加训练适配器
+
+在 `backend/app/training/` 新建模块，实现与 `PyTorchAdapter` 相同的约定，然后登记到 `backend/app/training/registry.py` 的 `_ADAPTERS`。
+
+```python
+class MyAdapter:
+    id = "my-framework"
+    display_name = "我的框架"
+    description = "一句话说明"
+    supported_tasks = ["classification", "detection"]
+    implemented = True
+
+    def train(self, ctx: TrainContext) -> TrainResult:
+        ctx.log("开始")
+        # 读取 ctx.coco、ctx.images_dir、ctx.config
+        # 把可通过 onnx.checker 的文件写到 ctx.work_dir / "model.onnx"
+        return TrainResult(onnx_path=..., metrics={}, meta={...})
+```
+
+`TrainContext` 还提供 `report_metrics` 和 `should_cancel`。产物元数据建议写明输入布局（NCHW、RGB、0 到 1）和类别下标。
+
+## 增加芯片插件
+
+在 `backend/app/plugins/` 实现 `convert(ConvertContext) -> ConvertResult`，并登记到 `backend/app/plugins/registry.py`。
+
+`config_schema.fields` 会变成网页上的表单。每个字段可以是 `number` 或 `select`。`ConvertContext` 里有 ONNX 路径、训练时写下的 `meta`、校准图片目录和配置。把 `package.zip` 放到 `ctx.work_dir` 即可。现成的参照是 `generic_ort.py` 和 `dynamic_int8.py`。
+
+## 许可
+
+MIT，见 [LICENSE](LICENSE)。

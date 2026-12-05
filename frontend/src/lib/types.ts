@@ -1,0 +1,264 @@
+export type Dataset = {
+  id: string;
+  name: string;
+  description: string;
+  kind?: "image" | "video" | "text" | string;
+  text_kind?: string;
+  created_at: string;
+  latest_version: number | null;
+  image_count: number;
+  annotation_count: number;
+  category_count: number;
+  version_count: number;
+  versions?: VersionMeta[];
+};
+
+export type VersionMeta = {
+  version: number;
+  note: string;
+  created_at: string;
+  image_count: number;
+  annotation_count: number;
+  category_count: number;
+};
+
+export type Category = {
+  id: number;
+  name: string;
+  supercategory?: string;
+  keypoints?: string[];
+  skeleton?: number[][];
+};
+
+export type ImageRow = {
+  id: number;
+  file_name: string;
+  width: number;
+  height: number;
+  annotation_count: number;
+  url: string;
+};
+
+export type VersionDetail = {
+  dataset_id: string;
+  kind?: string;
+  text_kind?: string;
+  version: number;
+  note: string;
+  created_at: string;
+  image_count: number;
+  annotation_count: number;
+  category_count: number;
+  categories: Category[];
+  images: ImageRow[];
+  videos?: VideoRow[];
+  tracks?: VideoTrack[];
+  segments?: VideoSegment[];
+  documents?: TextDocument[];
+  document_count?: number;
+};
+
+export type VideoRow = {
+  id: number;
+  file_name: string;
+  fps?: number;
+  frame_count?: number;
+  width?: number;
+  height?: number;
+  duration_sec?: number;
+  url?: string;
+};
+
+export type VideoTrack = {
+  id: number;
+  video_id: number;
+  category_id: number;
+  track_id?: number;
+  frames: { frame: number; bbox?: number[]; polyline?: number[] }[];
+};
+
+export type VideoSegment = {
+  id: number;
+  video_id: number;
+  category_id: number;
+  start_sec: number;
+  end_sec: number;
+  label?: string;
+};
+
+export type TextDocument = {
+  id: string | number;
+  text: string;
+  labels?: string[];
+  spans?: { start: number; end: number; label: string }[];
+  image?: string;
+  bbox?: number[];
+};
+
+export type AnnotationTask = {
+  id: string;
+  dataset_id: string;
+  version: number;
+  status: string;
+  mode: string;
+  cvat_url: string;
+  error: string;
+  webhook_note: string;
+  result_version: number | null;
+  created_at: string;
+};
+
+export type AnnotationService = {
+  mode: string;
+  reachable: boolean;
+  ui_url: string;
+  webhook_configured: boolean;
+};
+
+export type SessionUser = {
+  id: string;
+  username: string;
+  display_name: string;
+  role: string;
+  workspace_name: string;
+};
+
+export type Segmentation = number[][] | { size: number[]; counts: string | number[] };
+
+export type Annotation = {
+  id: number;
+  image_id: number;
+  category_id: number;
+  bbox?: number[];
+  segmentation?: Segmentation;
+  keypoints?: number[];
+  num_keypoints?: number;
+  polyline?: number[];
+  area?: number;
+  derived_fields?: string[];
+  bbox_source?: string;
+};
+
+export type TaskInfo = {
+  id: string;
+  name: string;
+  summary: string;
+  geometry: string;
+  derive: string;
+  limit: string;
+};
+
+export type Framework = {
+  id: string;
+  name: string;
+  description: string;
+  supported_tasks: string[];
+  implemented: boolean;
+};
+
+export type PluginField = {
+  key: string;
+  label: string;
+  type: "number" | "select" | string;
+  min?: number;
+  max?: number;
+  default?: string | number;
+  options?: string[];
+};
+
+export type Plugin = {
+  id: string;
+  name: string;
+  description: string;
+  soc_family: string;
+  implemented: boolean;
+  config_schema: { fields: PluginField[] };
+};
+
+export type Metric = {
+  epoch: number;
+  epochs: number;
+  loss: number;
+  accuracy?: number;
+  bbox_iou?: number;
+  mask_iou?: number;
+  keypoint_distance?: number;
+  line_distance?: number;
+};
+
+export type TrainJob = {
+  id: string;
+  dataset_id: string;
+  dataset_name: string;
+  version: number;
+  task: string;
+  framework: string;
+  config: Record<string, number | string>;
+  status: string;
+  error: string;
+  metrics: Metric[];
+  artifact_id: string;
+  artifact_size: number;
+  created_at: string;
+  started_at: string;
+  finished_at: string;
+};
+
+export type Artifact = {
+  id: string;
+  job_id: string;
+  dataset_id: string;
+  dataset_name: string;
+  version: number;
+  task: string;
+  framework: string;
+  file_name: string;
+  size_bytes: number;
+  created_at: string;
+  classes: { index: number; category_id: number; name: string }[];
+  outputs: string[];
+  image_size?: number;
+};
+
+export type ConvertJob = {
+  id: string;
+  artifact_id: string;
+  plugin_id: string;
+  config: Record<string, string | number>;
+  status: string;
+  error: string;
+  task: string;
+  framework: string;
+  created_at: string;
+  started_at: string;
+  finished_at: string;
+  ready: boolean;
+};
+
+export type Overview = {
+  datasets: number;
+  train_jobs: number;
+  running_jobs: number;
+  artifacts: number;
+  convert_jobs: number;
+  sample_dataset_id: string | null;
+  recent_jobs: TrainJob[];
+  recent_converts: ConvertJob[];
+};
+
+export type Projection = {
+  task: string;
+  summary: {
+    images: number;
+    images_with_labels: number;
+    annotations_in: number;
+    annotations_out: number;
+    derived_bbox: number;
+    dropped: number;
+    notes: string[];
+  };
+  coco: {
+    annotations: Annotation[];
+    categories: Category[];
+  };
+};

@@ -1,0 +1,18 @@
+# 叠加在官方 CVAT Community 的 docker-compose.yml 上。
+# 只把回调和 API 所在的服务接到平台网络，不改镜像，也不复制 CVAT 源码。
+
+services:
+  cvat_server:
+    networks:
+      - cvat
+      - kmlops
+  cvat_worker_webhooks:
+    networks:
+      - cvat
+      - kmlops
+
+networks:
+  cvat:
+  kmlops:
+    external: true
+    name: kmlops

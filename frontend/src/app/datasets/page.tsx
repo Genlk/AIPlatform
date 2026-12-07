@@ -34,12 +34,32 @@ export default function DatasetsPage() {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="font-heading text-3xl tracking-tight">数据集</h1>
-          <p className="mt-1 text-sm text-muted-foreground">图像、视频和文本放在同一份目录里。训练时只使用图像，并按任务投影，不改原始标注。</p>
+          <p className="mt-1 text-sm text-muted-foreground">图像、视频和文本放在同一份目录里。训练按数据种类选择任务，不改原始标注。</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <ImportDialog trigger={<Button>导入图像</Button>} onDone={(dataset) => router.push(`/datasets/${dataset.id}`)} />
           <MediaImport kind="video" trigger={<Button variant="outline">导入视频</Button>} onDone={(dataset) => router.push(`/datasets/${dataset.id}`)} />
           <MediaImport kind="text" trigger={<Button variant="outline">导入文本</Button>} onDone={(dataset) => router.push(`/datasets/${dataset.id}`)} />
+          <Button
+            variant="outline"
+            onClick={() => {
+              void api<Dataset>("/api/datasets/sample-video", { method: "POST" })
+                .then((dataset) => router.push(`/datasets/${dataset.id}`))
+                .catch((reason) => setError(reason instanceof Error ? reason.message : "无法载入示例短片"));
+            }}
+          >
+            示例短片
+          </Button>
+          <Button
+            variant="outline"
+            onClick={() => {
+              void api<Dataset>("/api/datasets/sample-text", { method: "POST" })
+                .then((dataset) => router.push(`/datasets/${dataset.id}`))
+                .catch((reason) => setError(reason instanceof Error ? reason.message : "无法载入示例短文"));
+            }}
+          >
+            示例短文
+          </Button>
         </div>
       </div>
       {rows.length === 0 ? (

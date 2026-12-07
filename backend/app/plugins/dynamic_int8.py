@@ -14,6 +14,7 @@ class DynamicInt8Plugin:
     display_name = "动态 INT8 量化"
     description = "用 ONNX Runtime 对权重做动态 INT8 量化，并打包量化后的模型。不绑定具体芯片工具链。"
     soc_family = "generic-int8"
+    kind = "generic"
     implemented = True
     config_schema = {
         "fields": [

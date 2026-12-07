@@ -83,6 +83,37 @@ class Settings:
         return "live" if self.cvat_url else "simulate"
 
     @property
+    def label_studio_url(self) -> str:
+        return os.environ.get("KMLOPS_LABEL_STUDIO_URL", "").strip().rstrip("/")
+
+    @property
+    def label_studio_ui_url(self) -> str:
+        return os.environ.get("KMLOPS_LABEL_STUDIO_UI_URL", "http://localhost:8081").strip().rstrip("/")
+
+    @property
+    def label_studio_username(self) -> str:
+        return os.environ.get("KMLOPS_LABEL_STUDIO_USERNAME", "labelstudio")
+
+    @property
+    def label_studio_password(self) -> str:
+        return os.environ.get("KMLOPS_LABEL_STUDIO_PASSWORD", "labelstudio-local")
+
+    @property
+    def label_studio_token(self) -> str:
+        return os.environ.get("KMLOPS_LABEL_STUDIO_TOKEN", "").strip()
+
+    @property
+    def label_studio_webhook_secret(self) -> str:
+        return os.environ.get("KMLOPS_LABEL_STUDIO_WEBHOOK_SECRET", "")
+
+    @property
+    def label_studio_mode(self) -> str:
+        raw = os.environ.get("KMLOPS_LABEL_STUDIO_MODE", "auto").strip().lower()
+        if raw in {"live", "simulate"}:
+            return raw
+        return "live" if self.label_studio_url else "simulate"
+
+    @property
     def cookie_secure(self) -> bool:
         return os.environ.get("KMLOPS_COOKIE_SECURE", "0") == "1"
 

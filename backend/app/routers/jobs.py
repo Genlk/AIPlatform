@@ -17,7 +17,7 @@ from app.models import Artifact, ConvertJob, Dataset, ModelRelease, ModelSeries,
 from app.services.publish import is_released, load_json, release_block_reason
 from app.services.runner import read_log_tail
 from app.services.storage import get_version, latest_version
-from app.tasks.catalog import task_ids
+from app.tasks.catalog import modality_of, task_ids
 
 router = APIRouter(prefix="/api", tags=["jobs"])
 
@@ -47,6 +47,19 @@ class ConvertCreate(BaseModel):
     artifact_id: str
     plugin_id: str
     config: dict = Field(default_factory=dict)
+
+
+def _ensure_task_matches(dataset: Dataset, task: str) -> None:
+    kind = dataset.kind or "image"
+    if kind == "text" and dataset.text_kind == "ocr":
+        raise HTTPException(status_code=422, detail="图像里的文字不单独训练。请在对应的图像数据集上选择图像任务。")
+    try:
+        modality = modality_of(task)
+    except KeyError as exc:
+        raise HTTPException(status_code=422, detail="未知任务类型") from exc
+    expected = {"image": "image", "video": "video", "text": "text"}.get(kind, "image")
+    if modality != expected:
+        raise HTTPException(status_code=422, detail="这个数据集不能训练所选任务")
 
 
 def train_payload(db: Session, job: TrainJob, *, detail: bool = False) -> dict:
@@ -164,10 +177,9 @@ def create_job(body: TrainCreate, request: Request, db: Session = Depends(get_db
     dataset = db.get(Dataset, body.dataset_id)
     if dataset is None:
         raise HTTPException(status_code=404, detail="数据集不存在")
-    if dataset.kind != "image":
-        raise HTTPException(status_code=422, detail="这一阶段只训练图像数据集")
     if body.task not in task_ids():
         raise HTTPException(status_code=422, detail="未知任务类型")
+    _ensure_task_matches(dataset, body.task)
     try:
         adapter = get_adapter(body.framework)
     except KeyError as exc:

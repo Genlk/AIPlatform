@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
+  Activity,
   BookOpen,
   Boxes,
   Cpu,
@@ -26,6 +27,7 @@ import { cn } from "@/lib/utils";
 
 const NAV = [
   { href: "/", label: "概览", icon: LayoutDashboard, group: "工作台" },
+  { href: "/monitor", label: "监控", icon: Activity, group: "工作台" },
   { href: "/datasets", label: "数据集", icon: Database, group: "数据" },
   { href: "/tasks", label: "任务目录", icon: ListTree, group: "数据" },
   { href: "/training", label: "训练", icon: Play, group: "训练" },

@@ -54,8 +54,14 @@ export default function ExperimentsPage() {
                   </span>
                 </div>
                 <div className="mt-1 text-xs text-muted-foreground">
-                  {job.framework} · 轮次 {String(hyper.epochs ?? "—")} · 学习率 {String(hyper.learning_rate ?? "—")} · 边长{" "}
-                  {String(hyper.image_size ?? "—")} · {formatTime(job.created_at)}
+                  {job.framework} · 轮次 {String(hyper.epochs ?? "—")} · 学习率 {String(hyper.learning_rate ?? "—")} ·{" "}
+                  {job.task === "text_classification" || job.task === "sequence_labeling" ? "序列长度" : "边长"}{" "}
+                  {String(
+                    job.task === "text_classification" || job.task === "sequence_labeling"
+                      ? (hyper.max_len ?? hyper.image_size ?? "—")
+                      : (hyper.image_size ?? "—"),
+                  )}{" "}
+                  · {formatTime(job.created_at)}
                 </div>
                 <div className="mt-1 text-xs text-muted-foreground">
                   {summary}

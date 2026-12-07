@@ -21,7 +21,16 @@ OPS = {
     "==": lambda left, right: left == right,
 }
 
-METRICS = ("loss", "accuracy", "bbox_iou", "mask_iou", "keypoint_distance", "line_distance")
+METRICS = (
+    "loss",
+    "accuracy",
+    "bbox_iou",
+    "mask_iou",
+    "keypoint_distance",
+    "line_distance",
+    "track_accuracy",
+    "span_f1",
+)
 
 # 演示默认值按内置示例、固定随机种子的短训练留了余量。
 # 距离和 IoU 都在 0 到 1 的归一化坐标上。页面上可以收紧阈值。
@@ -64,6 +73,39 @@ BUILTIN: dict[str, dict[str, Any]] = {
         "checks": [
             {"metric": "line_distance", "op": "<=", "threshold": 0.85},
             {"metric": "loss", "op": "<=", "threshold": 8.0},
+        ],
+    },
+    "video_tracking": {
+        "name": "demo",
+        "description": "最后一轮框 IoU 和跟踪准确率达到下限，并且损失不超过上限。",
+        "checks": [
+            {"metric": "bbox_iou", "op": ">=", "threshold": 0.05},
+            {"metric": "track_accuracy", "op": ">=", "threshold": 0.2},
+            {"metric": "loss", "op": "<=", "threshold": 20.0},
+        ],
+    },
+    "video_action": {
+        "name": "demo",
+        "description": "最后一轮片段分类准确率达到下限，并且损失不超过上限。",
+        "checks": [
+            {"metric": "accuracy", "op": ">=", "threshold": 0.2},
+            {"metric": "loss", "op": "<=", "threshold": 12.0},
+        ],
+    },
+    "text_classification": {
+        "name": "demo",
+        "description": "最后一轮文本分类准确率达到下限，并且损失不超过上限。",
+        "checks": [
+            {"metric": "accuracy", "op": ">=", "threshold": 0.2},
+            {"metric": "loss", "op": "<=", "threshold": 12.0},
+        ],
+    },
+    "sequence_labeling": {
+        "name": "demo",
+        "description": "最后一轮片段 F1 达到下限，并且损失不超过上限。",
+        "checks": [
+            {"metric": "span_f1", "op": ">=", "threshold": 0.0},
+            {"metric": "loss", "op": "<=", "threshold": 20.0},
         ],
     },
 }

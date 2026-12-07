@@ -20,8 +20,9 @@ class PyTorchAdapter:
     id = "pytorch"
     display_name = "PyTorch"
     description = (
-        "可在本机 CPU 上训练的小型卷积网络，并把权重导出为 ONNX。"
-        "检测、分割、关键点和折线示例都针对每张图片的主实例，分类使用面积最大的类别。"
+        "可在本机 CPU 上训练的小型网络，并把权重导出为 ONNX。"
+        "图像任务针对每张图片的主实例。视频复用同一套接口：逐帧检测带跟踪编号，片段分类先把若干帧取平均。"
+        "文本用字符嵌入做分类或序列标注。"
     )
     supported_tasks = [
         "detection",
@@ -29,10 +30,18 @@ class PyTorchAdapter:
         "classification",
         "keypoints",
         "line_detection",
+        "video_tracking",
+        "video_action",
+        "text_classification",
+        "sequence_labeling",
     ]
     implemented = True
 
     def train(self, ctx: TrainContext) -> TrainResult:
+        if ctx.task in {"video_tracking", "video_action", "text_classification", "sequence_labeling"}:
+            from app.training.sequences import train_sequence
+
+            return train_sequence(ctx)
         config = _normalize_config(ctx.config)
         torch.manual_seed(config["seed"])
         random.seed(config["seed"])

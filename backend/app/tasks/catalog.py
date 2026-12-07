@@ -8,6 +8,7 @@ TASKS: list[dict[str, object]] = [
         "geometry": "bbox",
         "derive": "可由多边形、掩码、折线或关键点派生矩形框。",
         "limit": "不会凭空生成框以外的几何。",
+        "modality": "image",
     },
     {
         "id": "segmentation",
@@ -16,6 +17,7 @@ TASKS: list[dict[str, object]] = [
         "geometry": "segmentation",
         "derive": "框可以从掩码派生，但掩码必须原本存在。",
         "limit": "仅有矩形框时会被过滤，不会把框画成掩码。",
+        "modality": "image",
     },
     {
         "id": "classification",
@@ -24,6 +26,7 @@ TASKS: list[dict[str, object]] = [
         "geometry": "category",
         "derive": "默认取该图面积最大的实例类别。",
         "limit": "没有实例标注的图片不会得到标签。",
+        "modality": "image",
     },
     {
         "id": "keypoints",
@@ -32,6 +35,7 @@ TASKS: list[dict[str, object]] = [
         "geometry": "keypoints",
         "derive": "可见关键点可以派生矩形框。",
         "limit": "没有关键点的标注会被过滤。",
+        "modality": "image",
     },
     {
         "id": "line_detection",
@@ -40,6 +44,43 @@ TASKS: list[dict[str, object]] = [
         "geometry": "polyline",
         "derive": "折线点列可以派生矩形框。",
         "limit": "其余字段仍是标准 COCO，不读 polyline 的训练器可以忽略它。",
+        "modality": "image",
+    },
+    {
+        "id": "video_tracking",
+        "name": "逐帧检测与跟踪",
+        "summary": "按帧预测类别、矩形框和跟踪编号。",
+        "geometry": "bbox+track",
+        "derive": "读取 tracks.frames 里的框。同一帧有多个框时，示例网络只监督面积最大的一个。",
+        "limit": "不从片段分类编造框。帧图放在 frames/<视频名>/；没有帧图时，本机有 ffmpeg 才会抽帧。",
+        "modality": "video",
+    },
+    {
+        "id": "video_action",
+        "name": "视频分类",
+        "summary": "对动作片段或整段视频给出一个类别。",
+        "geometry": "segment",
+        "derive": "优先使用 segments 的 label。没有片段时，用跟踪类别代表整段视频。",
+        "limit": "示例网络把片段中的若干帧取平均后再分类，不是完整的时序模型。",
+        "modality": "video",
+    },
+    {
+        "id": "text_classification",
+        "name": "文本分类",
+        "summary": "给整篇文档一个类别。",
+        "geometry": "labels",
+        "derive": "使用 JSONL 的 labels。一篇有多个标签时取第一个。",
+        "limit": "图像里的文字不走这条任务。没有 labels 的文档不会成为样本。",
+        "modality": "text",
+    },
+    {
+        "id": "sequence_labeling",
+        "name": "序列标注",
+        "summary": "给文本里的片段打标签。",
+        "geometry": "spans",
+        "derive": "使用 JSONL 的 spans，字段是 start、end 和 label。",
+        "limit": "示例网络按字符标注，超过序列长度的部分会被截断。没有 spans 的文档不会成为样本。",
+        "modality": "text",
     },
 ]
 
@@ -50,3 +91,10 @@ def list_tasks() -> list[dict[str, object]]:
 
 def task_ids() -> list[str]:
     return [str(item["id"]) for item in TASKS]
+
+
+def modality_of(task_id: str) -> str:
+    for item in TASKS:
+        if item["id"] == task_id:
+            return str(item.get("modality") or "image")
+    raise KeyError(task_id)

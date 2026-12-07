@@ -11,7 +11,7 @@ from app.config import settings
 from app.coco.project import project_task
 from app.database import SessionLocal, claim_queued
 from app.gates import apply_gate
-from app.models import Artifact, ConvertJob, DatasetVersion, TrainJob, new_id, now_iso
+from app.models import Artifact, ConvertJob, Dataset, DatasetVersion, TrainJob, new_id, now_iso
 from app.plugins.base import ConvertContext
 from app.plugins.registry import get_plugin
 from app.services.storage import get_version, read_coco, version_dir
@@ -59,16 +59,32 @@ def execute_train(job_id: str) -> None:
         job.log_path = log_path.relative_to(settings.data_dir).as_posix()
         db.commit()
         log(f"开始训练，任务 {job.task}，框架 {job.framework}")
-        coco = read_coco(record)
-        projected = project_task(coco, job.task)
-        summary = projected["summary"]
-        log(
-            "投影完成："
-            f"保留 {summary['annotations_out']} 条，派生框 {summary['derived_bbox']}，丢弃 {summary['dropped']}"
-        )
+        dataset = db.get(Dataset, job.dataset_id)
+        kind = dataset.kind if dataset else "image"
         work_dir = settings.data_dir / "jobs" / job_id
-        projection_path = work_dir / "projection.json"
-        projection_path.write_text(json.dumps(projected["coco"], ensure_ascii=False, indent=2), encoding="utf-8")
+        if kind == "image":
+            coco = read_coco(record)
+            projected = project_task(coco, job.task)
+            summary = projected["summary"]
+            log(
+                "投影完成："
+                f"保留 {summary['annotations_out']} 条，派生框 {summary['derived_bbox']}，丢弃 {summary['dropped']}"
+            )
+            document = None
+            train_coco = projected["coco"]
+            projection_path = work_dir / "projection.json"
+            projection_path.parent.mkdir(parents=True, exist_ok=True)
+            projection_path.write_text(json.dumps(train_coco, ensure_ascii=False, indent=2), encoding="utf-8")
+        else:
+            document = json.loads((version_dir(record) / "annotations.json").read_text(encoding="utf-8"))
+            train_coco = {}
+            if kind == "video":
+                log(
+                    f"视频 {len(document.get('videos') or [])} 个，"
+                    f"跟踪 {len(document.get('tracks') or [])} 条，片段 {len(document.get('segments') or [])} 个。"
+                )
+            else:
+                log(f"文档 {len(document.get('documents') or [])} 篇。")
         try:
             adapter = get_adapter(job.framework)
         except KeyError as exc:
@@ -98,12 +114,14 @@ def execute_train(job_id: str) -> None:
             job_id=job.id,
             task=job.task,
             images_dir=version_dir(record),
-            coco=projected["coco"],
+            coco=train_coco,
             config=config,
             work_dir=work_dir,
             log=log,
             report_metrics=report,
             should_cancel=should_cancel,
+            kind=kind,
+            document=document,
         )
         try:
             result = adapter.train(ctx)

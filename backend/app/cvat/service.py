@@ -57,12 +57,15 @@ def cvat_reachable() -> bool:
 
 
 def annotation_status() -> dict[str, Any]:
+    from app.labelstudio.service import label_studio_status
+
     return {
         "mode": settings.cvat_mode,
         "reachable": cvat_reachable(),
         "ui_url": settings.cvat_ui_url,
         "webhook_configured": bool(settings.cvat_webhook_secret and settings.public_api_url),
         "identity_provider": "local",
+        "label_studio": label_studio_status(),
     }
 
 
@@ -73,6 +76,8 @@ def task_payload(task: AnnotationTask) -> dict[str, Any]:
         "version": task.version,
         "status": task.status,
         "mode": task.mode,
+        "tool": task.tool or "cvat",
+        "external_id": task.external_id,
         "cvat_project_id": task.cvat_project_id,
         "cvat_task_id": task.cvat_task_id,
         "cvat_url": task.cvat_url,

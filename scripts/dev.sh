@@ -21,7 +21,8 @@ export KMLOPS_EMBEDDED_WORKER=1
 export KMLOPS_DATA_DIR="${KMLOPS_DATA_DIR:-$ROOT/data}"
 export NEXT_PUBLIC_API_BASE="${NEXT_PUBLIC_API_BASE:-http://127.0.0.1:47121}"
 echo "网页 http://127.0.0.1:47123  API http://127.0.0.1:47121"
-echo "默认管理员 admin / changeme-admin ，登录后请修改。标注服务请另运行 bash scripts/up.sh"
+echo "默认管理员 admin / changeme-admin ，登录后请修改。"
+echo "图像标注和可选的 Label Studio 请另运行 bash scripts/up.sh 。不要 Label Studio 时加 WITH_LABEL_STUDIO=0。"
 
 cd "$ROOT/backend"
 python -m uvicorn app.main:app --host 0.0.0.0 --port 47121 &

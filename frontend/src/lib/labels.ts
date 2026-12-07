@@ -4,6 +4,10 @@ export const TASK_NAME: Record<string, string> = {
   classification: "图像分类",
   keypoints: "关键点",
   line_detection: "折线检测",
+  video_tracking: "逐帧检测与跟踪",
+  video_action: "视频分类",
+  text_classification: "文本分类",
+  sequence_labeling: "序列标注",
 };
 
 export const STATUS_NAME: Record<string, string> = {
@@ -87,6 +91,24 @@ export const METRIC_NAME: Record<string, string> = {
   mask_iou: "掩码 IoU",
   keypoint_distance: "关键点距离",
   line_distance: "折线距离",
+  track_accuracy: "跟踪准确率",
+  span_f1: "片段 F1",
+};
+
+export const ACTION_NAME: Record<string, string> = {
+  login: "登录",
+  "dataset.import": "导入数据集",
+  "dataset.freeze": "冻结数据集版本",
+  "annotation.create": "创建标注任务",
+  "train.start": "开始训练",
+  "gate.evaluate": "评估门禁",
+  "gate.update": "修改默认门禁",
+  "model.export": "导出 ONNX",
+  "model.register": "登记模型",
+  "model.rollback": "回滚模型",
+  "convert.start": "开始芯片转换",
+  "user.create": "创建账号",
+  "text.handoff": "尝试外部文本标注",
 };
 
 export function metricName(id: string) {

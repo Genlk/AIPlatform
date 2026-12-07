@@ -12,7 +12,7 @@ from app.auth.service import COOKIE, resolve_session, seed_identity
 from app.config import settings
 from app.database import SessionLocal, init_db
 from app.gates import seed_gates
-from app.routers import annotations, auth, catalog, datasets, imports, jobs, registry, tracking
+from app.routers import annotations, auth, catalog, datasets, imports, jobs, monitor, registry, tracking
 from app.services.storage import seed_sample_if_empty
 from app.worker import worker_loop
 
@@ -42,13 +42,14 @@ async def lifespan(_app: FastAPI):
         thread.join(timeout=2)
 
 
-app = FastAPI(title="KMLOPS", version="0.3.0", lifespan=lifespan)
+app = FastAPI(title="KMLOPS", version="0.4.0", lifespan=lifespan)
 
 _PUBLIC = {
     ("GET", "/"),
     ("GET", "/api/health"),
     ("POST", "/api/auth/login"),
     ("POST", "/api/cvat/webhook"),
+    ("POST", "/api/label-studio/webhook"),
 }
 
 
@@ -99,6 +100,7 @@ app.include_router(annotations.router)
 app.include_router(jobs.router)
 app.include_router(tracking.router)
 app.include_router(registry.router)
+app.include_router(monitor.router)
 
 
 @app.get("/")

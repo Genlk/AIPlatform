@@ -1,15 +1,15 @@
 # KMLOPS
 
-KMLOPS 是一个可以在笔记本或三到五台机器上跑起来的通用机器学习 / 深度学习平台骨架。它管图像、视频和文本数据集，图像按任务类型训练，把模型导出成 ONNX，再用插件转换成不同芯片能带走的包。视频和文本目前只入库和版本化。
+KMLOPS 是一个可以在笔记本或三到五台机器上跑起来的通用机器学习 / 深度学习平台骨架。它管图像、视频和文本数据集，按任务训练，把模型导出成 ONNX，再用插件转换成不同芯片能带走的包。
 
 平台保持通用：没有具体公司、产品或业务场景。仓库里的示例是程序画出来的常见物体（人、自行车、汽车、狗、瓶子）。
 
 ## 它做什么
 
 1. **数据集。** 图像的标注格式是 COCO JSON，折线写在可选的 `polyline` 字段。视频和文本共用同一套版本。文件放在本地磁盘（或一块共享卷）上。
-2. **任务目录。** 目标检测、实例分割、图像分类、关键点、折线检测。训练入口统一为：数据版本、配置、框架、指标。
+2. **任务目录。** 五种图像任务，加上视频的逐帧检测与跟踪、视频分类，以及文本的分类和序列标注。训练入口统一为：数据版本、配置、框架、指标。
 3. **训练适配器。** 框架可以替换。训练和部署的边界是 ONNX。
-4. **芯片插件。** 输入 ONNX、校准图片和量化配置，输出一个压缩包。不绑定厂商工具链。
+4. **芯片插件。** 输入 ONNX、校准数据和量化配置，输出一个压缩包。内置通用运行时包、动态 INT8、FP16 和带校准的静态 INT8。不绑定厂商工具链。
 5. **实验与模型库。** 每次训练记下数据集版本、任务、框架、超参、指标和产物。评估门禁通过后才能导出和登记，登记的版本可以回滚。
 
 不使用数据湖、特征仓库或额外的版本管理系统。一块本地目录就够了。
@@ -32,8 +32,11 @@ KMLOPS 是一个可以在笔记本或三到五台机器上跑起来的通用机�
 | --- | --- |
 | `backend/app/coco` | 校验 COCO，并按任务投影 |
 | `backend/app/training` | 训练适配器。`pytorch` 可运行，`external` 是占位 |
-| `backend/app/plugins` | 芯片转换插件 |
-| `sample_data/coco_mini` | 内置微型示例 |
+| `backend/app/plugins` | 芯片转换插件。厂商插件用 `KMLOPS_PLUGINS` 追加 |
+| `backend/app/text_annotators` | 文本标注器。`label_studio` 可用，`external` 会拒绝 |
+| `sample_data/coco_mini` | 内置微型图像示例 |
+| `sample_data/video_mini` | 内置微型视频示例，含帧图 |
+| `sample_data/text_mini` | 内置微型文档示例 |
 | `data/` | 运行时数据，不提交到仓库 |
 
 折线是唯一的格式扩展：标注对象上的 `polyline`，扁平点列，写法和 COCO 多边形一样。其余字段保持标准 COCO。不认识这个字段的训练器可以忽略它。
@@ -54,11 +57,18 @@ docker compose up --build
 bash scripts/up.sh
 ```
 
-`scripts/up.sh` 会把 CVAT 的发布标签克隆到 `third_party/cvat`（不提交、不改源码），创建名为 `kmlops` 的网络，再启动两边。默认标签是 `v2.28.0`，可以用环境变量 `CVAT_VERSION` 换。
+`scripts/up.sh` 会把 CVAT 的发布标签克隆到 `third_party/cvat`（不提交、不改源码），创建名为 `kmlops` 的网络，再启动两边。默认标签是 `v2.28.0`，可以用环境变量 `CVAT_VERSION` 换。默认还会用 `deploy/label-studio.yml` 启动 Label Studio 社区版镜像，不改它的源码。不想启动时：
+
+```bash
+WITH_LABEL_STUDIO=0 bash scripts/up.sh
+```
+
+镜像名可以用 `LABEL_STUDIO_IMAGE` 换，默认 `heartexlabs/label-studio:1.13.1`。
 
 - 网页：<http://127.0.0.1:47123>
 - API 文档：<http://127.0.0.1:47121/docs>
-- 标注界面：<http://localhost:8080>
+- 图像和视频标注：<http://localhost:8080>
+- 纯文本标注：<http://localhost:8081>
 
 第一次构建会下载 PyTorch CPU 包，镜像比较大。CVAT 还会拉它自己的镜像。`api` 提供接口并在首次启动时导入示例数据集，`worker` 执行训练和转换，`web` 是网页。三者共用一块名为 `kmlops-data` 的卷。
 
@@ -70,7 +80,11 @@ bash scripts/up.sh
 docker compose down
 ```
 
-停止标注服务时，在 `third_party/cvat` 里执行 `docker compose down`。
+停止标注服务时，在 `third_party/cvat` 里执行 `docker compose down`。停止文本标注：
+
+```bash
+docker compose -f deploy/label-studio.yml down
+```
 
 ## 登录
 
@@ -112,16 +126,51 @@ docker compose down
 
 没启动 CVAT 时，页面会提供「演练冻结」。它只是把当前版本抄成新版本，用来检查回写，不会打开绘图界面。
 
+## 纯文本标注
+
+图像和视频仍走 CVAT。图像里的文字留在 COCO 的可选 `text` 字段，或由 CVAT 的 `text` 属性回写，不送到文本标注器。
+
+纯文档有两条路，可以并存：
+
+- 直接导入 JSONL。每行 `id`、`text`、`labels`、`spans`（`start`、`end`、`label`）。
+- 在数据集页创建 Label Studio 任务。平台调用 `backend/app/text_annotators` 里的 `create_task` 和 `pull`：建立项目、导入原文、注册回调。每篇文档都有标注后，向 `/api/label-studio/webhook` 拉回 `labels` 和 `spans`，冻结成同一个数据集的新版本。回调没到时点「手动导出并冻结」。
+
+| 变量 | 作用 |
+| --- | --- |
+| `KMLOPS_LABEL_STUDIO_URL` | 平台访问 Label Studio 的地址。Compose 里是 `http://label-studio:8080` |
+| `KMLOPS_LABEL_STUDIO_UI_URL` | 浏览器打开项目的地址，默认 `http://localhost:8081` |
+| `KMLOPS_LABEL_STUDIO_USERNAME` / `KMLOPS_LABEL_STUDIO_PASSWORD` | 账号。镜像启动时创建 `labelstudio` / `labelstudio-local` |
+| `KMLOPS_LABEL_STUDIO_TOKEN` | 可选。设置后不再用账号换令牌 |
+| `KMLOPS_LABEL_STUDIO_WEBHOOK_SECRET` | 回调密钥。请求头是 `X-Kmlops-Token` |
+| `KMLOPS_LABEL_STUDIO_MODE` | `auto`、`live` 或 `simulate`。没有地址时自动变成演练 |
+
+没启动 Label Studio 时，页面提供「演练冻结」。它只是把当前文档抄成新版本，不会编造标注。`external` 这个适配器仍然直接拒绝，并提示改用 JSONL 或已登记的实现。
+
 ## 视频和文本
 
-视频 JSON 包含 `videos`、`categories`、`tracks`、`segments`。`tracks.frames` 可以有 `bbox`、`polyline` 和帧号；跟踪编号放在 `track_id`。`segments` 用 `start_sec` 和 `end_sec` 表示片段分类。网页可以预览文件并把这份数据送到 CVAT。这一阶段没有视频训练。
+视频 JSON 包含 `videos`、`categories`、`tracks`、`segments`。`tracks.frames` 可以有 `bbox`、`polyline` 和帧号；跟踪编号放在 `track_id`。`segments` 用 `start_sec` 和 `end_sec` 表示片段分类。图像和视频标注仍可以送到 CVAT。
 
-文本有两条路：
+训练使用同一个 PyTorch 适配器：
 
-- 图像里的文字：留在 COCO 标注的可选 `text` 字段，或由 CVAT 的 `text` 属性回写。
-- 纯文档：JSONL，每行 `id`、`text`、`labels`、`spans`（`start`、`end`、`label`）。图像文字也可以单独导入，并带 `image` 和 `bbox`。
+- **逐帧检测与跟踪**：每帧一个主框（面积最大）加跟踪编号。输入仍是单帧 RGB，方便沿用 ONNX 和校准。
+- **视频分类**：优先用片段的 `label`。没有片段时，用跟踪类别代表整段。示例网络把最多 4 帧取平均后再分类。
+- **文本分类**：JSONL 的 `labels`，多个时取第一个。
+- **序列标注**：JSONL 的 `spans`，按字符打标签。
 
-外部文本标注器实现 `backend/app/text_annotators` 里的 `create_task` 和 `pull`，登记到那个目录的列表。当前的 `external` 会返回未实现，并提示改用 JSONL。平台不会编造标注结果。
+帧图放在 `frames/<视频文件名>/000.png`。内置示例已经带上。自行导入的视频如果没有帧图，本机有 ffmpeg 时会抽帧，否则训练会说明缺什么。
+
+文本和视频训练结束后走同一套门禁。通过后可以导出 ONNX，再做芯片转换，并登记到模型库。图像里的文字数据集不能单独训练。
+
+内置示例：
+
+- 数据集页的「示例短片」载入 `sample_data/video_mini`。
+- 「示例短文」载入 `sample_data/text_mini`。
+
+重新生成：
+
+```bash
+python scripts/generate_sample_media.py
+```
 
 ## 不用 Docker 启动
 
@@ -167,18 +216,20 @@ python scripts/generate_sample_coco.py
 4. 提交后打开训练详情。页面记录数据集版本、任务、框架、超参和每轮指标。训练结束时自动评估。
 5. 门禁未通过时，「导出 ONNX」不可用，也不能下载、转换或登记。改阈值后点「重新评估」。
 6. 通过后点「导出 ONNX」，再下载。文件会经过 ONNX 检查器。
-7. 进入「芯片转换」，选择该产物。可以打成通用运行时包（附带少量图片的输出范围），或做动态 INT8 量化。列表里只有已导出的 ONNX。
+7. 进入「芯片转换」，选择该产物。可以打成通用运行时包、做动态 INT8、转成 FP16，或用校准样本做静态 INT8。列表里只有已导出的 ONNX。没有图片时，静态 INT8 会按模型输入生成少量校准张量，并在日志里写明。
 8. 回到训练详情，填写模型名称，登记 ONNX；转换完成后也可以登记芯片包。同名模型会增加版本，并把它设为当前版本。
-9. 打开「模型库」，可以把当前版本回滚到更早的版本。历史文件仍可下载。「实验」页能并排查看各次运行。「概览」只显示运行和登记状态，审计页留下评估、导出、登记和回滚记录。
+9. 打开「模型库」，可以把当前版本回滚到更早的版本。历史文件仍可下载。「实验」页能并排查看各次运行。「监控」页汇总训练状态、门禁通过或失败、导出和登记事件，数据来自现有任务和审计，不另起观测系统。「概览」也能看到这些数量。审计页留下评估、导出、登记和回滚记录。
+
+视频和文本可以按同样的顺序走一遍：数据集页载入示例短片或示例短文，到训练页选对应任务，在训练详情里评估、导出、登记，再到芯片转换和模型库。监控入口在侧栏。
 
 检测、分割、关键点和折线也能用同一个 PyTorch 适配器训练，并各自使用对应的默认门禁。示例网络每张图片只监督一个主实例（面积最大，折线则取最长的一条）。任务投影文件仍保留全部实例，方便以后换成完整训练器。
 
-默认门禁按内置示例留了余量，指标都看最后一轮。分类要求准确率不低于 0.15、损失不高于 12；检测要求框 IoU 不低于 0.1、损失不高于 12；分割要求掩码 IoU 不低于 0.02、损失不高于 20；关键点要求距离不高于 0.8、损失不高于 8；折线要求距离不高于 0.85、损失不高于 8。距离和 IoU 在 0 到 1 的归一化坐标上。工作区里的默认值可以用 `PUT /api/gates/default` 修改，已经创建的训练仍用自己的快照。
+默认门禁按内置示例留了余量，指标都看最后一轮。分类要求准确率不低于 0.15、损失不高于 12；检测要求框 IoU 不低于 0.1、损失不高于 12；分割要求掩码 IoU 不低于 0.02、损失不高于 20；关键点要求距离不高于 0.8、损失不高于 8；折线要求距离不高于 0.85、损失不高于 8。逐帧跟踪要求框 IoU 不低于 0.05、跟踪准确率不低于 0.2、损失不高于 20；视频分类和文本分类要求准确率不低于 0.2、损失不高于 12；序列标注要求片段 F1 不低于 0、损失不高于 20。距离和 IoU 在 0 到 1 的归一化坐标上。工作区里的默认值可以用 `PUT /api/gates/default` 修改，已经创建的训练仍用自己的快照。
 
 本地检查这条闭环：
 
 ```bash
-cd backend && python -m pytest tests/test_registry.py tests/test_train.py
+cd backend && python -m pytest tests/test_registry.py tests/test_train.py tests/test_period2.py tests/test_period34.py
 ```
 
 占位框架「外部框架」会明确失败，不会写入假的 ONNX。
@@ -202,13 +253,19 @@ class MyAdapter:
         return TrainResult(onnx_path=..., metrics={}, meta={...})
 ```
 
-`TrainContext` 还提供 `report_metrics` 和 `should_cancel`。产物元数据建议写明输入布局（NCHW、RGB、0 到 1）和类别下标。
+`TrainContext` 还提供 `report_metrics`、`should_cancel`。视频和文本训练时 `kind` 是 `video` 或 `text`，标注在 `document` 里，媒体目录仍是 `images_dir`。产物元数据建议写明输入布局和类别下标。
 
 ## 增加芯片插件
 
-在 `backend/app/plugins/` 实现 `convert(ConvertContext) -> ConvertResult`，并登记到 `backend/app/plugins/registry.py`。
+在 `backend/app/plugins/` 实现 `convert(ConvertContext) -> ConvertResult`，并登记到 `backend/app/plugins/registry.py` 的内置列表，或启动时设置：
 
-`config_schema.fields` 会变成网页上的表单。每个字段可以是 `number` 或 `select`。`ConvertContext` 里有 ONNX 路径、训练时写下的 `meta`、校准图片目录和配置。把 `package.zip` 放到 `ctx.work_dir` 即可。现成的参照是 `generic_ort.py` 和 `dynamic_int8.py`。
+```bash
+KMLOPS_PLUGINS=my_package.my_module:MyPlugin
+```
+
+多个插件用逗号分隔，格式是 `模块:类名`。类要能无参构造。这是留给以后厂商芯片的入口，仓库里不预置具体厂商或 SoC。
+
+`config_schema.fields` 会变成网页上的表单。每个字段可以是 `number` 或 `select`。`ConvertContext` 里有 ONNX 路径、训练时写下的 `meta`、校准数据目录和配置。把 `package.zip` 放到 `ctx.work_dir` 即可。现成的参照是 `generic_ort.py`、`dynamic_int8.py`、`fp16.py` 和 `static_int8.py`。
 
 ## 许可
 

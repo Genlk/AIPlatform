@@ -12,14 +12,15 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { api } from "@/lib/api";
-import { formatTime, taskName } from "@/lib/labels";
-import type { Dataset, Framework, GateCatalog, GateCheck, TrainJob } from "@/lib/types";
+import { formatTime, kindName, taskName } from "@/lib/labels";
+import type { Dataset, Framework, GateCatalog, GateCheck, TaskInfo, TrainJob } from "@/lib/types";
 
 function TrainingHome() {
   const router = useRouter();
   const search = useSearchParams();
   const preset = search.get("dataset") ?? "";
   const [datasets, setDatasets] = useState<Dataset[]>([]);
+  const [catalog, setCatalog] = useState<TaskInfo[]>([]);
   const [frameworks, setFrameworks] = useState<Framework[]>([]);
   const [jobs, setJobs] = useState<TrainJob[]>([]);
   const [datasetId, setDatasetId] = useState(preset);
@@ -43,10 +44,16 @@ function TrainingHome() {
   }
 
   useEffect(() => {
-    Promise.all([api<Dataset[]>("/api/datasets"), api<Framework[]>("/api/frameworks"), api<TrainJob[]>("/api/jobs")])
-      .then(([datasetRows, frameworkRows, jobRows]) => {
-        const trainable = datasetRows.filter((item) => (item.kind ?? "image") === "image");
+    Promise.all([
+      api<Dataset[]>("/api/datasets"),
+      api<Framework[]>("/api/frameworks"),
+      api<TrainJob[]>("/api/jobs"),
+      api<TaskInfo[]>("/api/tasks"),
+    ])
+      .then(([datasetRows, frameworkRows, jobRows, taskRows]) => {
+        const trainable = datasetRows.filter((item) => item.kind !== "text" || item.text_kind !== "ocr");
         setDatasets(datasetRows);
+        setCatalog(taskRows);
         setFrameworks(frameworkRows);
         setJobs(jobRows);
         setDatasetId((current) => {
@@ -60,6 +67,11 @@ function TrainingHome() {
   }, [preset]);
 
   const selected = datasets.find((item) => item.id === datasetId);
+  const modality = selected?.kind === "video" ? "video" : selected?.kind === "text" ? "text" : "image";
+  useEffect(() => {
+    const options = catalog.filter((item) => (item.modality || "image") === modality);
+    if (options.length && !options.some((item) => item.id === task)) setTask(options[0].id);
+  }, [modality, catalog, task]);
   useEffect(() => {
     if (!selected) return;
     api<Dataset>(`/api/datasets/${selected.id}`).then((body) => {
@@ -103,6 +115,7 @@ function TrainingHome() {
             epochs: Number(epochs),
             batch_size: Number(batch),
             image_size: Number(imageSize),
+            max_len: Number(imageSize),
             learning_rate: Number(lr),
           },
           gate: checks.length
@@ -125,7 +138,7 @@ function TrainingHome() {
       <div>
         <h1 className="font-heading text-3xl tracking-tight">训练</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          选择图像任务和 PyTorch。训练结束后按下面的门禁评估，通过后才能导出 ONNX，再做芯片转换并登记到模型库。视频和文本这一阶段只入库。
+          图像、视频和文本文档使用同一个训练入口。结束后按门禁评估，通过后才能导出 ONNX，再做芯片转换并登记到模型库。图像里的文字不在这里训练。
         </p>
         <Card className="mt-4">
           <CardHeader>
@@ -137,7 +150,9 @@ function TrainingHome() {
                 value={datasetId}
                 onChange={setDatasetId}
                 placeholder="选择数据集"
-                options={datasets.filter((item) => (item.kind ?? "image") === "image").map((item) => ({ value: item.id, label: item.name }))}
+                options={datasets
+                  .filter((item) => item.kind !== "text" || item.text_kind !== "ocr")
+                  .map((item) => ({ value: item.id, label: `${item.name} · ${kindName(item.kind || "image")}` }))}
               />
             </Field>
             <Field label="版本">
@@ -153,10 +168,9 @@ function TrainingHome() {
                 value={task}
                 onChange={setTask}
                 placeholder="选择任务"
-                options={["classification", "detection", "segmentation", "keypoints", "line_detection"].map((item) => ({
-                  value: item,
-                  label: taskName(item),
-                }))}
+                options={catalog
+                  .filter((item) => (item.modality || "image") === (selected?.kind === "video" ? "video" : selected?.kind === "text" ? "text" : "image"))
+                  .map((item) => ({ value: item.id, label: item.name || taskName(item.id) }))}
               />
             </Field>
             <Field label="框架">
@@ -174,7 +188,7 @@ function TrainingHome() {
               <Field label="批大小">
                 <Input value={batch} onChange={(event) => setBatch(event.target.value)} inputMode="numeric" />
               </Field>
-              <Field label="边长">
+              <Field label={selected?.kind === "text" ? "序列长度" : "边长"}>
                 <Input value={imageSize} onChange={(event) => setImageSize(event.target.value)} inputMode="numeric" />
               </Field>
               <Field label="学习率">
@@ -187,8 +201,14 @@ function TrainingHome() {
               {gateNote ? <p className="text-xs text-muted-foreground">{gateNote} 提交前可以改阈值。</p> : null}
             </div>
             {chosenFramework ? <p className="text-xs text-muted-foreground">{chosenFramework.description}</p> : null}
-            {task !== "classification" ? (
+            {selected?.kind === "image" && task !== "classification" ? (
               <p className="text-xs text-muted-foreground">示例网络每张图片只监督一个主实例。投影文件仍保留全部实例。</p>
+            ) : null}
+            {selected?.kind === "video" ? (
+              <p className="text-xs text-muted-foreground">视频示例读 frames 目录里的帧图。逐帧任务只监督主框，片段分类会把若干帧取平均。</p>
+            ) : null}
+            {selected?.kind === "text" ? (
+              <p className="text-xs text-muted-foreground">文本示例按字符训练，和 JSONL 的 labels、spans 对齐。图像里的文字仍走图像数据集。</p>
             ) : null}
             {error ? <p className="text-sm text-destructive">{error}</p> : null}
             <Button onClick={submit} disabled={busy || !datasetId || !version}>

@@ -22,7 +22,9 @@ from app.services.storage import (
     extract_archive,
     get_version,
     import_sample,
+    import_text_sample,
     import_upload,
+    import_video_sample,
     latest_version,
     read_coco,
     version_dir,
@@ -90,6 +92,46 @@ def load_sample(request: Request, db: Session = Depends(get_db)) -> dict:
         action="dataset.import",
         target=dataset.id,
         detail="sample",
+    )
+    db.commit()
+    return dataset_payload(db, dataset)
+
+
+@router.post("/sample-video")
+def load_video_sample(request: Request, db: Session = Depends(get_db)) -> dict:
+    require_writer(request)
+    try:
+        dataset = import_video_sample(db)
+    except ImportFailure as exc:
+        _fail(exc)
+        raise
+    record_audit(
+        db,
+        actor_id=request.state.user_id,
+        actor_name=request.state.username,
+        action="dataset.import",
+        target=dataset.id,
+        detail="sample-video",
+    )
+    db.commit()
+    return dataset_payload(db, dataset)
+
+
+@router.post("/sample-text")
+def load_text_sample(request: Request, db: Session = Depends(get_db)) -> dict:
+    require_writer(request)
+    try:
+        dataset = import_text_sample(db)
+    except ImportFailure as exc:
+        _fail(exc)
+        raise
+    record_audit(
+        db,
+        actor_id=request.state.user_id,
+        actor_name=request.state.username,
+        action="dataset.import",
+        target=dataset.id,
+        detail="sample-text",
     )
     db.commit()
     return dataset_payload(db, dataset)

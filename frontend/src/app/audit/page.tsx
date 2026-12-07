@@ -3,23 +3,7 @@
 import { useEffect, useState } from "react";
 import { ErrorBlock, LoadingBlock } from "@/components/states";
 import { api } from "@/lib/api";
-import { formatTime } from "@/lib/labels";
-
-const ACTION_NAME: Record<string, string> = {
-  login: "登录",
-  "dataset.import": "导入数据集",
-  "dataset.freeze": "冻结数据集版本",
-  "annotation.create": "创建标注任务",
-  "train.start": "开始训练",
-  "gate.evaluate": "评估门禁",
-  "gate.update": "修改默认门禁",
-  "model.export": "导出 ONNX",
-  "model.register": "登记模型",
-  "model.rollback": "回滚模型",
-  "convert.start": "开始芯片转换",
-  "user.create": "创建账号",
-  "text.handoff": "尝试外部文本标注",
-};
+import { ACTION_NAME, formatTime } from "@/lib/labels";
 
 type AuditRow = {
   id: string;

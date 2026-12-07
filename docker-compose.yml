@@ -20,6 +20,12 @@ services:
       KMLOPS_CVAT_WEBHOOK_SECRET: change-me-webhook
       KMLOPS_PUBLIC_API_URL: http://api:47121
       KMLOPS_CVAT_MODE: auto
+      KMLOPS_LABEL_STUDIO_URL: http://label-studio:8080
+      KMLOPS_LABEL_STUDIO_UI_URL: http://localhost:8081
+      KMLOPS_LABEL_STUDIO_USERNAME: labelstudio
+      KMLOPS_LABEL_STUDIO_PASSWORD: labelstudio-local
+      KMLOPS_LABEL_STUDIO_WEBHOOK_SECRET: change-me-ls-webhook
+      KMLOPS_LABEL_STUDIO_MODE: auto
     volumes:
       - kmlops-data:/data
     networks:

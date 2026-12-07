@@ -210,9 +210,10 @@ def test_video_and_text_train_through_gate_export_and_registry() -> None:
         assert "model.register" in actions
 
 
-def test_plugin_list_stays_generic_and_accepts_an_extra_module() -> None:
+def test_plugin_list_keeps_generic_plugins_and_accepts_an_extra_module() -> None:
     ids = [plugin.id for plugin in list_plugins()]
     assert ids[:4] == ["generic_ort", "dynamic_int8", "fp16", "static_int8"]
+    assert "rockchip_rknn2" in ids
     previous = os.environ.get("KMLOPS_PLUGINS")
     os.environ["KMLOPS_PLUGINS"] = "app.plugins.fp16:Fp16Plugin"
     try:
@@ -223,7 +224,8 @@ def test_plugin_list_stays_generic_and_accepts_an_extra_module() -> None:
         else:
             os.environ["KMLOPS_PLUGINS"] = previous
     assert [plugin.id for plugin in loaded].count("fp16") == 1
-    assert all(getattr(plugin, "kind", "generic") == "generic" for plugin in loaded)
+    generic = [plugin for plugin in loaded if getattr(plugin, "kind", "generic") == "generic"]
+    assert [plugin.id for plugin in generic] == ["generic_ort", "dynamic_int8", "fp16", "static_int8"]
 
 
 def test_sample_files_exist() -> None:

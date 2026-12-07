@@ -3,18 +3,31 @@ from __future__ import annotations
 import importlib
 import os
 
+from app.plugins.amlogic_acuity import AmlogicAcuityPlugin
+from app.plugins.amlogic_amlnn import AmlogicAmlnnPlugin
 from app.plugins.base import SocPlugin
 from app.plugins.dynamic_int8 import DynamicInt8Plugin
 from app.plugins.fp16 import Fp16Plugin
 from app.plugins.generic_ort import GenericOrtPlugin
+from app.plugins.horizon_mapper import HorizonMapperPlugin
+from app.plugins.nvidia_jetson import NvidiaJetsonPlugin
+from app.plugins.rockchip_rknn1 import RockchipRknn1Plugin
+from app.plugins.rockchip_rknn2 import RockchipRknn2Plugin
 from app.plugins.static_int8 import StaticInt8Plugin
 
-# 内置的都是通用路径。厂商芯片等业主指定后再加，不要在这里编造。
+# 前面四项是不依赖厂商工具链的通用路径。后面是厂商插件：目录里始终可见，
+# 本机没有官方工具链时 convert 会失败，仓库里不放置 SDK 或专有安装包。
 _BUILTIN: list[SocPlugin] = [
     GenericOrtPlugin(),
     DynamicInt8Plugin(),
     Fp16Plugin(),
     StaticInt8Plugin(),
+    RockchipRknn2Plugin(),
+    RockchipRknn1Plugin(),
+    AmlogicAmlnnPlugin(),
+    AmlogicAcuityPlugin(),
+    NvidiaJetsonPlugin(),
+    HorizonMapperPlugin(),
 ]
 
 
@@ -43,6 +56,9 @@ def plugin_payload(plugin: SocPlugin) -> dict[str, object]:
         "description": plugin.description,
         "soc_family": plugin.soc_family,
         "kind": getattr(plugin, "kind", "generic"),
+        "vendor": getattr(plugin, "vendor", ""),
+        "docs_url": getattr(plugin, "docs_url", ""),
+        "install_hint": getattr(plugin, "install_hint", ""),
         "config_schema": plugin.config_schema,
         "implemented": plugin.implemented,
     }

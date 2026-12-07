@@ -12,6 +12,7 @@ from app.auth.service import record_audit
 from app.config import settings
 from app.database import get_db
 from app.routers.datasets import _fail, dataset_payload
+from app.pages.io import import_page_folder
 from app.services.modalities import import_text_file, import_video_folder
 from app.services.storage import ImportFailure, extract_archive
 
@@ -54,6 +55,49 @@ async def import_video(
             action="dataset.import",
             target=dataset.id,
             detail="video",
+        )
+        db.commit()
+        return dataset_payload(db, dataset)
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+
+
+@router.post("/import-page")
+async def import_page(
+    request: Request,
+    name: str = Form(""),
+    description: str = Form(""),
+    note: str = Form("导入页面"),
+    dataset_id: str = Form(""),
+    archive: UploadFile | None = File(None),
+    annotation: UploadFile | None = File(None),
+    images: list[UploadFile] | None = File(None),
+    db: Session = Depends(get_db),
+) -> dict:
+    require_writer(request)
+    work = settings.data_dir / "tmp" / uuid.uuid4().hex
+    work.mkdir(parents=True, exist_ok=True)
+    try:
+        source = await _stage(work, archive, annotation, images, "images", "请上传 ZIP，或同时上传页面标注 JSON 与图片")
+        try:
+            dataset = import_page_folder(
+                db,
+                source,
+                name=name,
+                description=description,
+                note=note or "导入页面",
+                dataset_id=dataset_id or None,
+            )
+        except ImportFailure as exc:
+            _fail(exc)
+            raise
+        record_audit(
+            db,
+            actor_id=request.state.user_id,
+            actor_name=request.state.username,
+            action="dataset.import",
+            target=dataset.id,
+            detail="page",
         )
         db.commit()
         return dataset_payload(db, dataset)

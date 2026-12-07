@@ -21,6 +21,8 @@ VIDEO_SAMPLE_NAME = "示例：短片"
 VIDEO_SAMPLE_DESCRIPTION = "内置的微型合成短片，带逐帧框、跟踪编号和动作片段。帧图在 frames 目录，方便直接训练。"
 TEXT_SAMPLE_NAME = "示例：短文"
 TEXT_SAMPLE_DESCRIPTION = "内置的微型文档，每行有整篇类别和片段标签，可与 JSONL 导入或 Label Studio 对齐。"
+PAGE_SAMPLE_NAME = "示例：页面"
+PAGE_SAMPLE_DESCRIPTION = "内置的合成页面，包含切边、版面区域、印刷体和手写文本、公式与竖式。字形是程序绘制的色块，不是真实学生材料。"
 
 
 class ImportFailure(Exception):
@@ -63,6 +65,9 @@ def seed_sample_if_empty(db: Session) -> Dataset | None:
             note="首次启动时导入的文本示例",
             text_kind="document",
         )
+    page_dir = sample_root() / "page_mini"
+    if (page_dir / "annotations.json").is_file():
+        import_page_sample(db)
     return image
 
 
@@ -101,6 +106,21 @@ def import_text_sample(db: Session) -> Dataset:
     )
 
 
+def import_page_sample(db: Session) -> Dataset:
+    from app.pages.io import import_page_folder
+
+    folder = sample_root() / "page_mini"
+    if not (folder / "annotations.json").is_file():
+        raise ImportFailure([f"找不到内置页面示例目录 {folder}"])
+    return import_page_folder(
+        db,
+        folder,
+        name=PAGE_SAMPLE_NAME,
+        description=PAGE_SAMPLE_DESCRIPTION,
+        note="从内置页面示例导入",
+    )
+
+
 def import_sample(db: Session) -> Dataset:
     if not settings.sample_dir.exists():
         raise ImportFailure([f"找不到内置示例目录 {settings.sample_dir}"])
@@ -123,6 +143,8 @@ def import_folder(
     kind: str = "image",
 ) -> Dataset:
     source, doc = _load_coco(folder)
+    if doc.get("schema") == "kmlops.page.v1":
+        raise ImportFailure(["这是页面标注。请使用页面导入，不要按普通图像数据集导入。"])
     try:
         assert_coco(doc)
     except CocoError as exc:

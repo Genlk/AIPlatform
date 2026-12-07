@@ -1,0 +1,741 @@
+{
+  "schema": "kmlops.page.v1",
+  "info": {
+    "description": "合成教育页面。页边、色块区域和色块字形都是程序画的，用来核对标注和指标，不是真实学生材料。",
+    "glyph": "文字和公式符号是纯色块。手写样本与印刷样本使用同一色块，script 字段区分二者。"
+  },
+  "images": [
+    {
+      "id": 1,
+      "file_name": "images/prep_0.png",
+      "width": 96,
+      "height": 96
+    },
+    {
+      "id": 2,
+      "file_name": "images/prep_1.png",
+      "width": 96,
+      "height": 96
+    },
+    {
+      "id": 3,
+      "file_name": "images/prep_2.png",
+      "width": 96,
+      "height": 96
+    },
+    {
+      "id": 4,
+      "file_name": "images/prep_3.png",
+      "width": 96,
+      "height": 96
+    },
+    {
+      "id": 10,
+      "file_name": "images/layout_0.png",
+      "width": 96,
+      "height": 96
+    },
+    {
+      "id": 11,
+      "file_name": "images/layout_1.png",
+      "width": 96,
+      "height": 96
+    },
+    {
+      "id": 12,
+      "file_name": "images/layout_2.png",
+      "width": 96,
+      "height": 96
+    },
+    {
+      "id": 13,
+      "file_name": "images/layout_3.png",
+      "width": 96,
+      "height": 96
+    },
+    {
+      "id": 20,
+      "file_name": "images/script_0.png",
+      "width": 96,
+      "height": 96
+    },
+    {
+      "id": 21,
+      "file_name": "images/script_1.png",
+      "width": 96,
+      "height": 96
+    },
+    {
+      "id": 22,
+      "file_name": "images/script_2.png",
+      "width": 96,
+      "height": 96
+    },
+    {
+      "id": 23,
+      "file_name": "images/script_3.png",
+      "width": 96,
+      "height": 96
+    },
+    {
+      "id": 30,
+      "file_name": "images/expr_0.png",
+      "width": 96,
+      "height": 96
+    },
+    {
+      "id": 31,
+      "file_name": "images/expr_1.png",
+      "width": 96,
+      "height": 96
+    },
+    {
+      "id": 32,
+      "file_name": "images/expr_2.png",
+      "width": 96,
+      "height": 96
+    },
+    {
+      "id": 33,
+      "file_name": "images/expr_3.png",
+      "width": 96,
+      "height": 96
+    }
+  ],
+  "categories": [
+    {
+      "id": 1,
+      "name": "question"
+    },
+    {
+      "id": 2,
+      "name": "answer"
+    },
+    {
+      "id": 3,
+      "name": "column"
+    },
+    {
+      "id": 4,
+      "name": "answer_sheet"
+    },
+    {
+      "id": 5,
+      "name": "printed_line"
+    },
+    {
+      "id": 6,
+      "name": "handwritten_line"
+    },
+    {
+      "id": 7,
+      "name": "formula"
+    },
+    {
+      "id": 8,
+      "name": "arithmetic"
+    },
+    {
+      "id": 9,
+      "name": "vertical"
+    }
+  ],
+  "annotations": [
+    {
+      "id": 1000,
+      "image_id": 10,
+      "category_id": 1,
+      "bbox": [
+        0,
+        0,
+        96,
+        24
+      ],
+      "area": 2304,
+      "iscrowd": 0,
+      "role": "question",
+      "reading_order": 1,
+      "column_id": 0
+    },
+    {
+      "id": 1001,
+      "image_id": 10,
+      "category_id": 2,
+      "bbox": [
+        0,
+        24,
+        96,
+        24
+      ],
+      "area": 2304,
+      "iscrowd": 0,
+      "role": "answer",
+      "reading_order": 2,
+      "column_id": 1,
+      "parent_id": 1000
+    },
+    {
+      "id": 1002,
+      "image_id": 10,
+      "category_id": 3,
+      "bbox": [
+        0,
+        48,
+        96,
+        24
+      ],
+      "area": 2304,
+      "iscrowd": 0,
+      "role": "column",
+      "reading_order": 3,
+      "column_id": 0
+    },
+    {
+      "id": 1003,
+      "image_id": 10,
+      "category_id": 4,
+      "bbox": [
+        0,
+        72,
+        96,
+        24
+      ],
+      "area": 2304,
+      "iscrowd": 0,
+      "role": "answer_sheet",
+      "reading_order": 4,
+      "column_id": 1
+    },
+    {
+      "id": 1010,
+      "image_id": 11,
+      "category_id": 2,
+      "bbox": [
+        0,
+        0,
+        96,
+        24
+      ],
+      "area": 2304,
+      "iscrowd": 0,
+      "role": "answer",
+      "reading_order": 1,
+      "column_id": 1,
+      "parent_id": 1013
+    },
+    {
+      "id": 1011,
+      "image_id": 11,
+      "category_id": 3,
+      "bbox": [
+        0,
+        24,
+        96,
+        24
+      ],
+      "area": 2304,
+      "iscrowd": 0,
+      "role": "column",
+      "reading_order": 2,
+      "column_id": 0
+    },
+    {
+      "id": 1012,
+      "image_id": 11,
+      "category_id": 4,
+      "bbox": [
+        0,
+        48,
+        96,
+        24
+      ],
+      "area": 2304,
+      "iscrowd": 0,
+      "role": "answer_sheet",
+      "reading_order": 3,
+      "column_id": 1
+    },
+    {
+      "id": 1013,
+      "image_id": 11,
+      "category_id": 1,
+      "bbox": [
+        0,
+        72,
+        96,
+        24
+      ],
+      "area": 2304,
+      "iscrowd": 0,
+      "role": "question",
+      "reading_order": 4,
+      "column_id": 0
+    },
+    {
+      "id": 1020,
+      "image_id": 12,
+      "category_id": 3,
+      "bbox": [
+        0,
+        0,
+        96,
+        24
+      ],
+      "area": 2304,
+      "iscrowd": 0,
+      "role": "column",
+      "reading_order": 1,
+      "column_id": 0
+    },
+    {
+      "id": 1021,
+      "image_id": 12,
+      "category_id": 4,
+      "bbox": [
+        0,
+        24,
+        96,
+        24
+      ],
+      "area": 2304,
+      "iscrowd": 0,
+      "role": "answer_sheet",
+      "reading_order": 2,
+      "column_id": 1
+    },
+    {
+      "id": 1022,
+      "image_id": 12,
+      "category_id": 1,
+      "bbox": [
+        0,
+        48,
+        96,
+        24
+      ],
+      "area": 2304,
+      "iscrowd": 0,
+      "role": "question",
+      "reading_order": 3,
+      "column_id": 0
+    },
+    {
+      "id": 1023,
+      "image_id": 12,
+      "category_id": 2,
+      "bbox": [
+        0,
+        72,
+        96,
+        24
+      ],
+      "area": 2304,
+      "iscrowd": 0,
+      "role": "answer",
+      "reading_order": 4,
+      "column_id": 1,
+      "parent_id": 1022
+    },
+    {
+      "id": 1030,
+      "image_id": 13,
+      "category_id": 4,
+      "bbox": [
+        0,
+        0,
+        96,
+        24
+      ],
+      "area": 2304,
+      "iscrowd": 0,
+      "role": "answer_sheet",
+      "reading_order": 1,
+      "column_id": 1
+    },
+    {
+      "id": 1031,
+      "image_id": 13,
+      "category_id": 1,
+      "bbox": [
+        0,
+        24,
+        96,
+        24
+      ],
+      "area": 2304,
+      "iscrowd": 0,
+      "role": "question",
+      "reading_order": 2,
+      "column_id": 0
+    },
+    {
+      "id": 1032,
+      "image_id": 13,
+      "category_id": 2,
+      "bbox": [
+        0,
+        48,
+        96,
+        24
+      ],
+      "area": 2304,
+      "iscrowd": 0,
+      "role": "answer",
+      "reading_order": 3,
+      "column_id": 1,
+      "parent_id": 1031
+    },
+    {
+      "id": 1033,
+      "image_id": 13,
+      "category_id": 3,
+      "bbox": [
+        0,
+        72,
+        96,
+        24
+      ],
+      "area": 2304,
+      "iscrowd": 0,
+      "role": "column",
+      "reading_order": 4,
+      "column_id": 0
+    },
+    {
+      "id": 2000,
+      "image_id": 20,
+      "category_id": 5,
+      "bbox": [
+        0,
+        0,
+        96,
+        48
+      ],
+      "area": 4608,
+      "iscrowd": 0,
+      "text": "AB+12",
+      "script": "printed",
+      "lang": "en",
+      "reading_order": 1
+    },
+    {
+      "id": 2001,
+      "image_id": 20,
+      "category_id": 5,
+      "bbox": [
+        0,
+        48,
+        96,
+        48
+      ],
+      "area": 4608,
+      "iscrowd": 0,
+      "text": "中文",
+      "script": "printed",
+      "lang": "zh",
+      "reading_order": 2
+    },
+    {
+      "id": 2010,
+      "image_id": 21,
+      "category_id": 6,
+      "bbox": [
+        0,
+        0,
+        96,
+        48
+      ],
+      "area": 4608,
+      "iscrowd": 0,
+      "text": "10=10",
+      "script": "handwritten",
+      "lang": "en",
+      "reading_order": 1
+    },
+    {
+      "id": 2011,
+      "image_id": 21,
+      "category_id": 6,
+      "bbox": [
+        0,
+        48,
+        96,
+        48
+      ],
+      "area": 4608,
+      "iscrowd": 0,
+      "text": "人数",
+      "script": "handwritten",
+      "lang": "zh",
+      "reading_order": 2
+    },
+    {
+      "id": 2020,
+      "image_id": 22,
+      "category_id": 5,
+      "bbox": [
+        0,
+        0,
+        96,
+        48
+      ],
+      "area": 4608,
+      "iscrowd": 0,
+      "text": "B2",
+      "script": "printed",
+      "lang": "en",
+      "reading_order": 1
+    },
+    {
+      "id": 2021,
+      "image_id": 22,
+      "category_id": 5,
+      "bbox": [
+        0,
+        48,
+        96,
+        48
+      ],
+      "area": 4608,
+      "iscrowd": 0,
+      "text": "文数",
+      "script": "printed",
+      "lang": "zh",
+      "reading_order": 2
+    },
+    {
+      "id": 2030,
+      "image_id": 23,
+      "category_id": 6,
+      "bbox": [
+        0,
+        0,
+        96,
+        48
+      ],
+      "area": 4608,
+      "iscrowd": 0,
+      "text": "A0",
+      "script": "handwritten",
+      "lang": "en",
+      "reading_order": 1
+    },
+    {
+      "id": 2031,
+      "image_id": 23,
+      "category_id": 6,
+      "bbox": [
+        0,
+        48,
+        96,
+        48
+      ],
+      "area": 4608,
+      "iscrowd": 0,
+      "text": "中人",
+      "script": "handwritten",
+      "lang": "zh",
+      "reading_order": 2
+    }
+  ],
+  "pages": [
+    {
+      "image_id": 1,
+      "quad": [
+        10,
+        12,
+        86,
+        14,
+        82,
+        84,
+        12,
+        80
+      ],
+      "shadow": [
+        [
+          58,
+          52,
+          95,
+          48,
+          95,
+          95,
+          54,
+          95
+        ]
+      ]
+    },
+    {
+      "image_id": 2,
+      "quad": [
+        13,
+        13,
+        85,
+        14,
+        81,
+        83,
+        12,
+        79
+      ],
+      "shadow": [
+        [
+          59,
+          52,
+          95,
+          49,
+          95,
+          95,
+          54,
+          95
+        ]
+      ]
+    },
+    {
+      "image_id": 3,
+      "quad": [
+        16,
+        14,
+        84,
+        14,
+        80,
+        82,
+        12,
+        78
+      ],
+      "shadow": [
+        [
+          60,
+          52,
+          95,
+          50,
+          95,
+          95,
+          54,
+          95
+        ]
+      ]
+    },
+    {
+      "image_id": 4,
+      "quad": [
+        19,
+        15,
+        83,
+        14,
+        79,
+        81,
+        12,
+        77
+      ],
+      "shadow": [
+        [
+          61,
+          52,
+          95,
+          51,
+          95,
+          95,
+          54,
+          95
+        ]
+      ]
+    }
+  ],
+  "expressions": [
+    {
+      "id": 3000,
+      "image_id": 30,
+      "kind": "formula",
+      "tokens": [
+        "1",
+        "+",
+        "2"
+      ],
+      "bbox": [
+        0,
+        0,
+        24,
+        96
+      ],
+      "latex": "1+2"
+    },
+    {
+      "id": 3001,
+      "image_id": 31,
+      "kind": "formula",
+      "tokens": [
+        "frac",
+        "{",
+        "1",
+        "}",
+        "{",
+        "2",
+        "}"
+      ],
+      "bbox": [
+        0,
+        0,
+        56,
+        96
+      ],
+      "latex": "\\frac{1}{2}"
+    },
+    {
+      "id": 3002,
+      "image_id": 32,
+      "kind": "arithmetic",
+      "tokens": [
+        "3",
+        "+",
+        "4"
+      ],
+      "bbox": [
+        0,
+        0,
+        24,
+        96
+      ],
+      "expression": {
+        "op": "+",
+        "args": [
+          {
+            "num": "3"
+          },
+          {
+            "num": "4"
+          }
+        ]
+      }
+    },
+    {
+      "id": 3003,
+      "image_id": 33,
+      "kind": "vertical",
+      "tokens": [
+        "vert",
+        "+",
+        "1",
+        "2",
+        "#",
+        "3",
+        "4",
+        "#",
+        "4",
+        "6"
+      ],
+      "bbox": [
+        0,
+        0,
+        80,
+        96
+      ],
+      "vertical": {
+        "operator": "+",
+        "operands": [
+          "12",
+          "34"
+        ],
+        "result": "46"
+      }
+    }
+  ]
+}

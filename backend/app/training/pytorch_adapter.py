@@ -23,6 +23,7 @@ class PyTorchAdapter:
         "可在本机 CPU 上训练的小型网络，并把权重导出为 ONNX。"
         "图像任务针对每张图片的主实例。视频复用同一套接口：逐帧检测带跟踪编号，片段分类先把若干帧取平均。"
         "文本用字符嵌入做分类或序列标注。"
+        "页面任务复用同一套适配器：预处理、版面、文字和表达式都导出 ONNX。"
     )
     supported_tasks = [
         "detection",
@@ -34,10 +35,18 @@ class PyTorchAdapter:
         "video_action",
         "text_classification",
         "sequence_labeling",
+        "page_preprocess",
+        "layout_analysis",
+        "script_recognition",
+        "expression_recognition",
     ]
     implemented = True
 
     def train(self, ctx: TrainContext) -> TrainResult:
+        if ctx.task in {"page_preprocess", "layout_analysis", "script_recognition", "expression_recognition"}:
+            from app.training.pages import train_page
+
+            return train_page(ctx)
         if ctx.task in {"video_tracking", "video_action", "text_classification", "sequence_labeling"}:
             from app.training.sequences import train_sequence
 

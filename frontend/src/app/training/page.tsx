@@ -67,11 +67,16 @@ function TrainingHome() {
   }, [preset]);
 
   const selected = datasets.find((item) => item.id === datasetId);
-  const modality = selected?.kind === "video" ? "video" : selected?.kind === "text" ? "text" : "image";
+  const modality = selected?.kind === "video" ? "video" : selected?.kind === "text" ? "text" : selected?.kind === "page" ? "page" : "image";
   useEffect(() => {
     const options = catalog.filter((item) => (item.modality || "image") === modality);
     if (options.length && !options.some((item) => item.id === task)) setTask(options[0].id);
   }, [modality, catalog, task]);
+  useEffect(() => {
+    if (modality !== "page") return;
+    setEpochs("12");
+    setLr("0.05");
+  }, [modality]);
   useEffect(() => {
     if (!selected) return;
     api<Dataset>(`/api/datasets/${selected.id}`).then((body) => {
@@ -138,7 +143,7 @@ function TrainingHome() {
       <div>
         <h1 className="font-heading text-3xl tracking-tight">训练</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          图像、视频和文本文档使用同一个训练入口。结束后按门禁评估，通过后才能导出 ONNX，再做芯片转换并登记到模型库。图像里的文字不在这里训练。
+          图像、视频、文本和页面使用同一个训练入口。结束后按门禁评估，通过后才能导出 ONNX，再做芯片转换并登记到模型库。图像里的文字不在这里训练。
         </p>
         <Card className="mt-4">
           <CardHeader>
@@ -169,7 +174,7 @@ function TrainingHome() {
                 onChange={setTask}
                 placeholder="选择任务"
                 options={catalog
-                  .filter((item) => (item.modality || "image") === (selected?.kind === "video" ? "video" : selected?.kind === "text" ? "text" : "image"))
+                  .filter((item) => (item.modality || "image") === modality)
                   .map((item) => ({ value: item.id, label: item.name || taskName(item.id) }))}
               />
             </Field>
@@ -209,6 +214,11 @@ function TrainingHome() {
             ) : null}
             {selected?.kind === "text" ? (
               <p className="text-xs text-muted-foreground">文本示例按字符训练，和 JSONL 的 labels、spans 对齐。图像里的文字仍走图像数据集。</p>
+            ) : null}
+            {selected?.kind === "page" ? (
+              <p className="text-xs text-muted-foreground">
+                页面任务只做预处理、版面结构、文字识别和表达式结构。门禁不用检测 mAP，也不把识别结果当成批改质量。合成示例用边长 96、12 个轮次。
+              </p>
             ) : null}
             {error ? <p className="text-sm text-destructive">{error}</p> : null}
             <Button onClick={submit} disabled={busy || !datasetId || !version}>

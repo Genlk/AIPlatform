@@ -8,6 +8,10 @@ export const TASK_NAME: Record<string, string> = {
   video_action: "视频分类",
   text_classification: "文本分类",
   sequence_labeling: "序列标注",
+  page_preprocess: "页面预处理",
+  layout_analysis: "版面分析与切题",
+  script_recognition: "印刷与手写识别",
+  expression_recognition: "公式与表达式识别",
 };
 
 export const STATUS_NAME: Record<string, string> = {
@@ -30,6 +34,7 @@ export const KIND_NAME: Record<string, string> = {
   image: "图像",
   video: "视频",
   text: "文本",
+  page: "页面",
 };
 
 export const ROLE_NAME: Record<string, string> = {
@@ -93,6 +98,21 @@ export const METRIC_NAME: Record<string, string> = {
   line_distance: "折线距离",
   track_accuracy: "跟踪准确率",
   span_f1: "片段 F1",
+  corner_error: "页角误差",
+  page_iou: "页面重叠",
+  shadow_iou: "阴影重叠",
+  role_f1: "角色 F1",
+  order_accuracy: "阅读顺序",
+  column_accuracy: "栏号",
+  region_iou: "区域重叠",
+  cer: "字符错误率",
+  wer: "词错误率",
+  line_iou: "行框重叠",
+  cer_printed: "印刷体字符错误率",
+  cer_handwritten: "手写字符错误率",
+  formula_token_error: "公式符号错误率",
+  formula_structure: "公式结构",
+  expr_structure: "表达式结构",
 };
 
 export const ACTION_NAME: Record<string, string> = {

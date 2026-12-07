@@ -30,6 +30,21 @@ METRICS = (
     "line_distance",
     "track_accuracy",
     "span_f1",
+    "corner_error",
+    "page_iou",
+    "shadow_iou",
+    "role_f1",
+    "order_accuracy",
+    "column_accuracy",
+    "region_iou",
+    "cer",
+    "wer",
+    "line_iou",
+    "cer_printed",
+    "cer_handwritten",
+    "formula_token_error",
+    "formula_structure",
+    "expr_structure",
 )
 
 # 演示默认值按内置示例、固定随机种子的短训练留了余量。
@@ -106,6 +121,49 @@ BUILTIN: dict[str, dict[str, Any]] = {
         "checks": [
             {"metric": "span_f1", "op": ">=", "threshold": 0.0},
             {"metric": "loss", "op": "<=", "threshold": 20.0},
+        ],
+    },
+    # 下面的阈值是内置合成样例、固定种子短训练的演示余量，不是公开基准。
+    # 印刷体/手写可以另加 cer_printed、cer_handwritten，这里故意不设默认数字。
+    "page_preprocess": {
+        "name": "demo",
+        "description": "演示门禁：最后一轮页角误差、页面重叠、阴影重叠和损失。阈值可改，不是公开基准。",
+        "checks": [
+            {"metric": "corner_error", "op": "<=", "threshold": 0.12},
+            {"metric": "page_iou", "op": ">=", "threshold": 0.7},
+            {"metric": "shadow_iou", "op": ">=", "threshold": 0.45},
+            {"metric": "loss", "op": "<=", "threshold": 1.5},
+        ],
+    },
+    "layout_analysis": {
+        "name": "demo",
+        "description": "演示门禁：角色 F1、阅读顺序、栏号和区域重叠。这不是检测 mAP，阈值可改。",
+        "checks": [
+            {"metric": "role_f1", "op": ">=", "threshold": 0.75},
+            {"metric": "order_accuracy", "op": ">=", "threshold": 0.75},
+            {"metric": "column_accuracy", "op": ">=", "threshold": 0.75},
+            {"metric": "region_iou", "op": ">=", "threshold": 0.55},
+            {"metric": "loss", "op": "<=", "threshold": 1.5},
+        ],
+    },
+    "script_recognition": {
+        "name": "demo",
+        "description": "演示门禁：字符错误率、词错误率和行框重叠。阈值可改，不是公开基准。",
+        "checks": [
+            {"metric": "cer", "op": "<=", "threshold": 0.15},
+            {"metric": "wer", "op": "<=", "threshold": 0.25},
+            {"metric": "line_iou", "op": ">=", "threshold": 0.7},
+            {"metric": "loss", "op": "<=", "threshold": 1.5},
+        ],
+    },
+    "expression_recognition": {
+        "name": "demo",
+        "description": "演示门禁：公式符号错误率、公式语法树和口算/竖式结构。不判断数值对错，阈值可改。",
+        "checks": [
+            {"metric": "formula_token_error", "op": "<=", "threshold": 0.15},
+            {"metric": "formula_structure", "op": ">=", "threshold": 0.75},
+            {"metric": "expr_structure", "op": ">=", "threshold": 0.75},
+            {"metric": "loss", "op": "<=", "threshold": 1.5},
         ],
     },
 }

@@ -82,6 +82,42 @@ TASKS: list[dict[str, object]] = [
         "limit": "示例网络按字符标注，超过序列长度的部分会被截断。没有 spans 的文档不会成为样本。",
         "modality": "text",
     },
+    {
+        "id": "page_preprocess",
+        "name": "页面预处理",
+        "summary": "预测页面四角和阴影区域，作为后面识别任务的几何校正。",
+        "geometry": "quad+shadow",
+        "derive": "读取 pages.quad，阴影多边形写在 pages.shadow。",
+        "limit": "不把页边换成检测框，也不从矩形框编造四角。",
+        "modality": "page",
+    },
+    {
+        "id": "layout_analysis",
+        "name": "版面分析与切题",
+        "summary": "区分题目、作答、栏目和答题卡区域，并保留阅读顺序。",
+        "geometry": "region+order",
+        "derive": "读取 role、reading_order、column_id，可选 parent_id。",
+        "limit": "评测用角色 F1、顺序和栏号。不用检测 mAP 代替切题。",
+        "modality": "page",
+    },
+    {
+        "id": "script_recognition",
+        "name": "印刷与手写识别",
+        "summary": "识别印刷体或手写的中英文文本，并给出每一行的框。",
+        "geometry": "text+bbox",
+        "derive": "读取 text、script、lang 和行框。",
+        "limit": "门禁用字符错误率和词错误率。示例网络的行数和每行长度有上限。",
+        "modality": "page",
+    },
+    {
+        "id": "expression_recognition",
+        "name": "公式与表达式识别",
+        "summary": "公式导出 LaTeX 符号树；口算和竖式按表达式结构识别。",
+        "geometry": "tokens+tree",
+        "derive": "公式读 tokens 与 latex；口算读 expression；竖式读 vertical。",
+        "limit": "字符串相同但解析不成结构时不算对，也不按数值是否算对给分。",
+        "modality": "page",
+    },
 ]
 
 

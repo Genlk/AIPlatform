@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session
 from app.auth.deps import require_admin, require_writer
 from app.auth.service import record_audit
 from app.coco.project import TASK_IDS, project_task
+from app.pages.schema import PAGE_TASK_IDS, project_page
 from app.config import settings
 from app.database import get_db
 from app.models import Dataset, DatasetVersion
@@ -21,6 +22,7 @@ from app.services.storage import (
     delete_dataset,
     extract_archive,
     get_version,
+    import_page_sample,
     import_sample,
     import_text_sample,
     import_upload,
@@ -137,6 +139,26 @@ def load_text_sample(request: Request, db: Session = Depends(get_db)) -> dict:
     return dataset_payload(db, dataset)
 
 
+@router.post("/sample-page")
+def load_page_sample(request: Request, db: Session = Depends(get_db)) -> dict:
+    require_writer(request)
+    try:
+        dataset = import_page_sample(db)
+    except ImportFailure as exc:
+        _fail(exc)
+        raise
+    record_audit(
+        db,
+        actor_id=request.state.user_id,
+        actor_name=request.state.username,
+        action="dataset.import",
+        target=dataset.id,
+        detail="sample-page",
+    )
+    db.commit()
+    return dataset_payload(db, dataset)
+
+
 @router.post("/import")
 async def import_dataset(
     request: Request,
@@ -237,6 +259,8 @@ def get_dataset_version(dataset_id: str, version: int, db: Session = Depends(get
         return _video_version(dataset_id, record)
     if dataset.kind == "text":
         return _text_version(dataset_id, record)
+    if dataset.kind == "page":
+        return _page_version(dataset_id, record)
     coco = read_coco(record)
     counts: dict[int, int] = {}
     for ann in coco["annotations"]:
@@ -291,12 +315,18 @@ def download_coco(dataset_id: str, version: int, db: Session = Depends(get_db)) 
 
 @router.get("/{dataset_id}/versions/{version}/projection")
 def project_version(dataset_id: str, version: int, task: str, db: Session = Depends(get_db)) -> dict:
+    dataset = _dataset_or_404(db, dataset_id)
+    record = _version_or_404(db, dataset_id, version)
+    if dataset.kind == "page":
+        if task not in PAGE_TASK_IDS:
+            raise HTTPException(status_code=422, detail="页面数据集只能投影页面任务")
+        return project_page(read_coco(record), task)
+    if task in PAGE_TASK_IDS:
+        raise HTTPException(status_code=422, detail="页面任务只对页面数据集做投影")
     if task not in TASK_IDS:
         raise HTTPException(status_code=422, detail="未知任务类型")
-    dataset = _dataset_or_404(db, dataset_id)
     if dataset.kind != "image":
         raise HTTPException(status_code=422, detail="这一阶段只对图像数据集做任务投影")
-    record = _version_or_404(db, dataset_id, version)
     projected = project_task(read_coco(record), task)
     return projected
 
@@ -335,6 +365,40 @@ def _video_version(dataset_id: str, record: DatasetVersion) -> dict:
         "tracks": (document.get("tracks") or [])[:200],
         "segments": (document.get("segments") or [])[:200],
         "documents": [],
+    }
+
+
+def _page_version(dataset_id: str, record: DatasetVersion) -> dict:
+    document = json.loads((version_dir(record) / "annotations.json").read_text(encoding="utf-8"))
+    images = []
+    for image in document.get("images") or []:
+        images.append(
+            {
+                "id": image.get("id"),
+                "file_name": image.get("file_name"),
+                "width": image.get("width"),
+                "height": image.get("height"),
+                "url": f"/api/datasets/{dataset_id}/versions/{record.version}/files/{image.get('file_name', '')}",
+            }
+        )
+    return {
+        "dataset_id": dataset_id,
+        "kind": "page",
+        "version": record.version,
+        "note": record.note,
+        "created_at": record.created_at,
+        "image_count": record.image_count,
+        "annotation_count": record.annotation_count,
+        "category_count": record.category_count,
+        "categories": document.get("categories") or [],
+        "images": images,
+        "annotations": (document.get("annotations") or [])[:300],
+        "pages": document.get("pages") or [],
+        "expressions": document.get("expressions") or [],
+        "videos": [],
+        "documents": [],
+        "tracks": [],
+        "segments": [],
     }
 
 

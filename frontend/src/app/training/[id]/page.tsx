@@ -169,7 +169,14 @@ export default function TrainingDetailPage() {
           <div>任务 {taskName(job.task)}</div>
           <div>框架 {job.framework}</div>
           <div>
-            超参 轮次 {String(hyper.epochs ?? "—")} · 批大小 {String(hyper.batch_size ?? "—")} · 边长 {String(hyper.image_size ?? "—")} · 学习率{" "}
+            超参 轮次 {String(hyper.epochs ?? "—")} · 批大小 {String(hyper.batch_size ?? "—")} ·{" "}
+            {job.task === "text_classification" || job.task === "sequence_labeling" ? "序列长度" : "边长"}{" "}
+            {String(
+              job.task === "text_classification" || job.task === "sequence_labeling"
+                ? (hyper.max_len ?? hyper.image_size ?? "—")
+                : (hyper.image_size ?? "—"),
+            )}{" "}
+            · 学习率{" "}
             {String(hyper.learning_rate ?? "—")}
           </div>
         </dl>

@@ -16,6 +16,8 @@ class TrainContext:
     log: Callable[[str], None]
     report_metrics: Callable[[dict], None]
     should_cancel: Callable[[], bool]
+    kind: str = "image"
+    document: dict | None = None
 
 
 @dataclass

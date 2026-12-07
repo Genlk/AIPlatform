@@ -76,7 +76,7 @@ export function MediaImport({
           <DialogTitle>{kind === "video" ? "导入视频" : "导入文本"}</DialogTitle>
           <DialogDescription>
             {kind === "video"
-              ? "一份 JSON 描述视频文件、帧级跟踪和片段分类。这一阶段只保存版本，不训练。"
+              ? "一份 JSON 描述视频文件、帧级跟踪和片段分类。训练时还需要 frames/<视频名>/ 下的帧图，或本机的 ffmpeg。"
               : "JSONL 或 JSON 数组。文档和图像文字都可以导入。图像里的文字也可以留在图像数据集上，走标注服务。"}
           </DialogDescription>
         </DialogHeader>

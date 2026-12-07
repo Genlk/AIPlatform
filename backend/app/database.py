@@ -69,6 +69,10 @@ def _migrate() -> None:
             "released": "INTEGER DEFAULT 0",
             "released_at": "VARCHAR(40) DEFAULT ''",
         },
+        "annotation_tasks": {
+            "tool": "VARCHAR(32) DEFAULT 'cvat'",
+            "external_id": "VARCHAR(40) DEFAULT ''",
+        },
     }
     with engine.begin() as conn:
         for table, columns in additions.items():

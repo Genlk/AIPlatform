@@ -1,0 +1,397 @@
+{
+  "videos": [
+    {
+      "id": 1,
+      "file_name": "videos/clip_person.mp4",
+      "fps": 4,
+      "frame_count": 8,
+      "width": 64,
+      "height": 64,
+      "duration_sec": 2.0
+    },
+    {
+      "id": 2,
+      "file_name": "videos/clip_bicycle.mp4",
+      "fps": 4,
+      "frame_count": 8,
+      "width": 64,
+      "height": 64,
+      "duration_sec": 2.0
+    },
+    {
+      "id": 3,
+      "file_name": "videos/clip_car.mp4",
+      "fps": 4,
+      "frame_count": 8,
+      "width": 64,
+      "height": 64,
+      "duration_sec": 2.0
+    }
+  ],
+  "categories": [
+    {
+      "id": 1,
+      "name": "person"
+    },
+    {
+      "id": 2,
+      "name": "bicycle"
+    },
+    {
+      "id": 3,
+      "name": "car"
+    },
+    {
+      "id": 5,
+      "name": "bottle"
+    }
+  ],
+  "tracks": [
+    {
+      "id": 1,
+      "video_id": 1,
+      "category_id": 1,
+      "track_id": 1,
+      "frames": [
+        {
+          "frame": 0,
+          "bbox": [
+            6,
+            18,
+            22,
+            30
+          ]
+        },
+        {
+          "frame": 1,
+          "bbox": [
+            10,
+            18,
+            22,
+            30
+          ]
+        },
+        {
+          "frame": 2,
+          "bbox": [
+            14,
+            18,
+            22,
+            30
+          ]
+        },
+        {
+          "frame": 3,
+          "bbox": [
+            18,
+            18,
+            22,
+            30
+          ]
+        },
+        {
+          "frame": 4,
+          "bbox": [
+            22,
+            18,
+            22,
+            30
+          ]
+        },
+        {
+          "frame": 5,
+          "bbox": [
+            26,
+            18,
+            22,
+            30
+          ]
+        },
+        {
+          "frame": 6,
+          "bbox": [
+            30,
+            18,
+            22,
+            30
+          ]
+        },
+        {
+          "frame": 7,
+          "bbox": [
+            34,
+            18,
+            22,
+            30
+          ]
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "video_id": 1,
+      "category_id": 5,
+      "track_id": 7,
+      "frames": [
+        {
+          "frame": 0,
+          "bbox": [
+            40,
+            40,
+            10,
+            14
+          ]
+        },
+        {
+          "frame": 1,
+          "bbox": [
+            40,
+            40,
+            10,
+            14
+          ]
+        },
+        {
+          "frame": 2,
+          "bbox": [
+            40,
+            40,
+            10,
+            14
+          ]
+        },
+        {
+          "frame": 3,
+          "bbox": [
+            40,
+            40,
+            10,
+            14
+          ]
+        },
+        {
+          "frame": 4,
+          "bbox": [
+            40,
+            40,
+            10,
+            14
+          ]
+        },
+        {
+          "frame": 5,
+          "bbox": [
+            40,
+            40,
+            10,
+            14
+          ]
+        },
+        {
+          "frame": 6,
+          "bbox": [
+            40,
+            40,
+            10,
+            14
+          ]
+        },
+        {
+          "frame": 7,
+          "bbox": [
+            40,
+            40,
+            10,
+            14
+          ]
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "video_id": 2,
+      "category_id": 2,
+      "track_id": 2,
+      "frames": [
+        {
+          "frame": 0,
+          "bbox": [
+            8,
+            8,
+            28,
+            16
+          ]
+        },
+        {
+          "frame": 1,
+          "bbox": [
+            8,
+            11,
+            28,
+            16
+          ]
+        },
+        {
+          "frame": 2,
+          "bbox": [
+            8,
+            14,
+            28,
+            16
+          ]
+        },
+        {
+          "frame": 3,
+          "bbox": [
+            8,
+            17,
+            28,
+            16
+          ]
+        },
+        {
+          "frame": 4,
+          "bbox": [
+            8,
+            20,
+            28,
+            16
+          ]
+        },
+        {
+          "frame": 5,
+          "bbox": [
+            8,
+            23,
+            28,
+            16
+          ]
+        },
+        {
+          "frame": 6,
+          "bbox": [
+            8,
+            26,
+            28,
+            16
+          ]
+        },
+        {
+          "frame": 7,
+          "bbox": [
+            8,
+            29,
+            28,
+            16
+          ]
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "video_id": 3,
+      "category_id": 3,
+      "track_id": 3,
+      "frames": [
+        {
+          "frame": 0,
+          "bbox": [
+            16,
+            22,
+            32,
+            18
+          ]
+        },
+        {
+          "frame": 1,
+          "bbox": [
+            16,
+            22,
+            32,
+            18
+          ]
+        },
+        {
+          "frame": 2,
+          "bbox": [
+            16,
+            22,
+            32,
+            18
+          ]
+        },
+        {
+          "frame": 3,
+          "bbox": [
+            16,
+            22,
+            32,
+            18
+          ]
+        },
+        {
+          "frame": 4,
+          "bbox": [
+            16,
+            22,
+            32,
+            18
+          ]
+        },
+        {
+          "frame": 5,
+          "bbox": [
+            16,
+            22,
+            32,
+            18
+          ]
+        },
+        {
+          "frame": 6,
+          "bbox": [
+            16,
+            22,
+            32,
+            18
+          ]
+        },
+        {
+          "frame": 7,
+          "bbox": [
+            16,
+            22,
+            32,
+            18
+          ]
+        }
+      ]
+    }
+  ],
+  "segments": [
+    {
+      "id": 1,
+      "video_id": 1,
+      "category_id": 1,
+      "start_sec": 0,
+      "end_sec": 2.0,
+      "label": "walk"
+    },
+    {
+      "id": 2,
+      "video_id": 2,
+      "category_id": 2,
+      "start_sec": 0,
+      "end_sec": 2.0,
+      "label": "ride"
+    },
+    {
+      "id": 3,
+      "video_id": 3,
+      "category_id": 3,
+      "start_sec": 0,
+      "end_sec": 2.0,
+      "label": "stop"
+    }
+  ]
+}

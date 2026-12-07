@@ -62,6 +62,12 @@ def import_video_folder(
         stored = f"videos/{source.name}"
         video["file_name"] = stored
         files[stored] = source
+    frames_root = _frames_root(folder)
+    if frames_root is not None:
+        for path in sorted(frames_root.rglob("*")):
+            if path.is_file() and path.suffix.lower() in {".png", ".jpg", ".jpeg", ".webp"}:
+                relative = Path("frames") / path.relative_to(frames_root)
+                files[relative.as_posix()] = path
     categories = doc.get("categories") or []
     tracks = doc.get("tracks") or []
     segments = doc.get("segments") or []
@@ -278,6 +284,14 @@ def parse_text_payload(payload: str, text_kind: str) -> tuple[list[dict[str, Any
     if not documents and not errors:
         errors.append("没有读到任何文档")
     return documents, errors
+
+
+def _frames_root(folder: Path) -> Path | None:
+    direct = folder / "frames"
+    if direct.is_dir():
+        return direct
+    found = [path for path in folder.rglob("frames") if path.is_dir()]
+    return found[0] if found else None
 
 
 def _load_video(folder: Path) -> dict[str, Any]:

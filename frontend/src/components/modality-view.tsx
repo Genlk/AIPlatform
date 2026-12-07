@@ -72,6 +72,11 @@ export function ModalityView({ dataset }: { dataset: Dataset }) {
               下载标注
             </Button>
           ) : null}
+          {dataset.text_kind === "ocr" ? null : (
+            <Button variant="outline" nativeButton={false} render={<Link href={`/training?dataset=${dataset.id}`} />}>
+              去训练
+            </Button>
+          )}
           <MediaImport kind={kind === "video" ? "video" : "text"} datasetId={dataset.id} trigger={<Button variant="outline">追加版本</Button>} onDone={() => window.location.reload()} />
           {user?.role === "admin" ? (
             <Button variant="destructive" onClick={remove}>
@@ -80,7 +85,13 @@ export function ModalityView({ dataset }: { dataset: Dataset }) {
           ) : null}
         </div>
       </div>
-      <p className="text-sm text-muted-foreground">这一阶段只入库和浏览。训练入口仍然只接受图像数据集。</p>
+      <p className="text-sm text-muted-foreground">
+        {kind === "video"
+          ? "视频和图像、文本共用同一套版本。训练可以选择逐帧检测与跟踪，或视频分类。"
+          : dataset.text_kind === "ocr"
+            ? "图像里的文字保存在这里，标注和训练仍走图像数据集上的 CVAT 与图像任务。"
+            : "纯文本可以继续导入 JSONL，也可以送到 Label Studio。训练支持文本分类和序列标注。"}
+      </p>
       <div className="flex flex-wrap items-center gap-3 text-sm">
         <span className="text-muted-foreground">版本</span>
         <div className="w-48">
@@ -96,11 +107,12 @@ export function ModalityView({ dataset }: { dataset: Dataset }) {
         </div>
       </div>
       {error ? <p className="text-sm text-destructive">{error}</p> : null}
-      {version && kind !== "text" ? (
+      {version ? (
         <AnnotationPanel
           datasetId={dataset.id}
           version={version}
           kind={kind}
+          textKind={dataset.text_kind}
           onChanged={() => {
             api<Dataset>(`/api/datasets/${dataset.id}`).then((body) => {
               setCurrent(body);
@@ -111,8 +123,12 @@ export function ModalityView({ dataset }: { dataset: Dataset }) {
       ) : null}
       {kind === "text" ? (
         <div className="grid gap-2 rounded-xl border border-border bg-card px-4 py-4 text-sm">
-          <div className="font-heading text-lg">外部文本标注</div>
-          <p className="text-muted-foreground">平台不提供文本标注界面。可以把文档交给外部工具，或直接导入已经标好的 JSONL。</p>
+          <div className="font-heading text-lg">未接入的外部标注器</div>
+          <p className="text-muted-foreground">
+            {dataset.text_kind === "ocr"
+              ? "图像文字不交给文本标注器。external 仍会明确拒绝。"
+              : "Label Studio 在上面创建任务。名为 external 的适配器仍然拒绝，用来说明没有接入的实现不会编造标注。JSONL 导入保持可用。"}
+          </p>
           <div>
             <Button variant="outline" onClick={askExternal}>
               查看接入说明

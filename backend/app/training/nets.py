@@ -62,3 +62,50 @@ class TaskNet(nn.Module):
         if self.task == "keypoints":
             return ["logits", "keypoints"]
         return ["logits", "polyline"]
+
+
+class FrameTrackNet(nn.Module):
+    """逐帧检测加跟踪编号。输入仍是单帧 RGB，方便沿用图像侧的 ONNX 和校准。"""
+
+    def __init__(self, num_classes: int, num_tracks: int) -> None:
+        super().__init__()
+        if num_classes < 1 or num_tracks < 1:
+            raise ValueError("类别和跟踪编号至少各有一个")
+        self.encoder = nn.Sequential(
+            nn.Conv2d(3, 16, 3, stride=2, padding=1),
+            nn.ReLU(),
+            nn.Conv2d(16, 32, 3, stride=2, padding=1),
+            nn.ReLU(),
+            nn.AdaptiveAvgPool2d(1),
+        )
+        self.classifier = nn.Linear(32, num_classes)
+        self.bbox_head = nn.Linear(32, 4)
+        self.track_head = nn.Linear(32, num_tracks)
+
+    def forward(self, images: torch.Tensor):
+        pooled = self.encoder(images).flatten(1)
+        return self.classifier(pooled), torch.sigmoid(self.bbox_head(pooled)), self.track_head(pooled)
+
+    def output_names(self) -> list[str]:
+        return ["logits", "bbox", "track_logits"]
+
+
+class TextNet(nn.Module):
+    """字符嵌入。分类对有效字符取平均，序列标注给每个字符一个标签。"""
+
+    def __init__(self, vocab_size: int, num_classes: int, num_tags: int, task: str) -> None:
+        super().__init__()
+        if vocab_size < 2:
+            raise ValueError("词表至少要有填充和未登录两个符号")
+        self.task = task
+        self.embed = nn.Embedding(vocab_size, 32, padding_idx=0)
+        self.classifier = nn.Linear(32, max(num_classes, 1))
+        self.tagger = nn.Linear(32, max(num_tags, 1))
+
+    def forward(self, tokens: torch.Tensor):
+        hidden = self.embed(tokens)
+        if self.task == "sequence_labeling":
+            return self.tagger(hidden)
+        mask = (tokens != 0).to(hidden.dtype).unsqueeze(-1)
+        pooled = (hidden * mask).sum(dim=1) / mask.sum(dim=1).clamp(min=1.0)
+        return self.classifier(pooled)

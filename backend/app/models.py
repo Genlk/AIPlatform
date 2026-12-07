@@ -160,6 +160,8 @@ class AnnotationTask(Base):
     cvat_task_id: Mapped[str] = mapped_column(String(40), default="", index=True)
     cvat_url: Mapped[str] = mapped_column(Text, default="")
     mode: Mapped[str] = mapped_column(String(20), default="simulate")
+    tool: Mapped[str] = mapped_column(String(32), default="cvat")
+    external_id: Mapped[str] = mapped_column(String(40), default="")
     status: Mapped[str] = mapped_column(String(20), default="created", index=True)
     error: Mapped[str] = mapped_column(Text, default="")
     webhook_note: Mapped[str] = mapped_column(Text, default="")

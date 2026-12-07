@@ -12,6 +12,7 @@ class GenericOrtPlugin:
     display_name = "通用运行时打包"
     description = "检查 ONNX，用若干校准图片在 ONNX Runtime 上试跑，并打成不含厂商工具链的压缩包。"
     soc_family = "generic-cpu"
+    kind = "generic"
     implemented = True
     config_schema = {
         "fields": [

@@ -38,17 +38,3 @@ class ExternalTextAnnotator:
         raise NotImplementedError(
             "外部文本标注器尚未接入，不能拉回标注。请导入 JSONL。"
         )
-
-
-_ADAPTERS: list[TextAnnotator] = [ExternalTextAnnotator()]
-
-
-def list_text_annotators() -> list[TextAnnotator]:
-    return list(_ADAPTERS)
-
-
-def get_text_annotator(annotator_id: str) -> TextAnnotator:
-    for item in _ADAPTERS:
-        if item.id == annotator_id:
-            return item
-    raise KeyError(annotator_id)

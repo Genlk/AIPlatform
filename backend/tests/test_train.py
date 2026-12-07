@@ -71,6 +71,8 @@ def test_pytorch_tasks_export_onnx_and_plugins_package() -> None:
         for plugin_id, config in (
             ("generic_ort", {"calibration_limit": 2}),
             ("dynamic_int8", {"weight_type": "QInt8"}),
+            ("fp16", {}),
+            ("static_int8", {"calibration_limit": 2}),
         ):
             created = client.post(
                 "/api/convert-jobs",

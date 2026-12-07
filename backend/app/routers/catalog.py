@@ -38,6 +38,8 @@ def overview(db: Session = Depends(get_db)) -> dict:
         "convert_jobs": db.scalar(select(func.count()).select_from(ConvertJob)) or 0,
         "gates_passed": db.scalar(select(func.count()).select_from(TrainJob).where(TrainJob.gate_status == "passed"))
         or 0,
+        "gates_failed": db.scalar(select(func.count()).select_from(TrainJob).where(TrainJob.gate_status == "failed"))
+        or 0,
         "registered_models": db.scalar(select(func.count()).select_from(ModelSeries)) or 0,
         "sample_dataset_id": sample.id if sample else None,
         "recent_jobs": [train_payload(db, job) for job in recent_jobs],

@@ -5,7 +5,7 @@ import { ErrorBlock, LoadingBlock } from "@/components/states";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { api } from "@/lib/api";
-import { taskName } from "@/lib/labels";
+import { kindName, taskName } from "@/lib/labels";
 import type { Framework, TaskInfo } from "@/lib/types";
 
 export default function TasksPage() {
@@ -29,8 +29,8 @@ export default function TasksPage() {
     <div className="mx-auto grid max-w-6xl gap-5">
       <div>
         <h1 className="font-heading text-3xl tracking-tight">任务目录</h1>
-        <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
-          标注按最丰富的几何保存一次。训练前，平台只取出该任务需要的部分；更丰富的几何可以派生更简单的几何，反过来不行。
+          <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
+          图像标注按最丰富的几何保存一次。训练前，平台只取出该任务需要的部分。视频和文本各自使用自己的标注，不从图像几何编造。
         </p>
       </div>
       <div className="grid gap-3 md:grid-cols-2">
@@ -41,7 +41,7 @@ export default function TasksPage() {
             </CardHeader>
             <CardContent className="grid gap-2 text-sm">
               <p>{task.summary}</p>
-              <p className="text-muted-foreground">几何：{task.geometry}</p>
+              <p className="text-muted-foreground">{kindName(task.modality || "image")} · 几何：{task.geometry}</p>
               <p className="text-muted-foreground">{task.derive}</p>
               <p className="text-muted-foreground">{task.limit}</p>
               <div className="flex flex-wrap gap-1 pt-1">

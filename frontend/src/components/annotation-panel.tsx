@@ -11,11 +11,13 @@ export function AnnotationPanel({
   datasetId,
   version,
   kind,
+  textKind = "",
   onChanged,
 }: {
   datasetId: string;
   version: number;
   kind: string;
+  textKind?: string;
   onChanged?: () => void;
 }) {
   const { user } = useSession();
@@ -53,7 +55,17 @@ export function AnnotationPanel({
     }
   }
 
-  const reachable = Boolean(service?.reachable);
+  const textMode = kind === "text";
+  const active = textMode ? service?.label_studio : service;
+  const reachable = Boolean(active?.reachable);
+  if (textMode && textKind === "ocr") {
+    return (
+      <section className="grid gap-2 rounded-xl border border-border bg-card px-4 py-4 text-sm">
+        <h2 className="font-heading text-lg">图像里的文字</h2>
+        <p className="text-muted-foreground">这类文字跟图像走现有的 CVAT 流程，不送到 Label Studio。请打开对应的图像数据集创建标注任务。</p>
+      </section>
+    );
+  }
 
   return (
     <section className="grid gap-3 rounded-xl border border-border bg-card px-4 py-4">
@@ -61,9 +73,13 @@ export function AnnotationPanel({
         <div>
           <h2 className="font-heading text-lg">标注</h2>
           <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
-            {reachable
-              ? "标注画在外部标注服务里。任务或作业完成后，平台会导出并冻结一个新版本。"
-              : "当前没有连上标注服务。可以先做一次演练冻结，确认回写；真正画框需要把标注服务和平台一起启动。"}
+            {textMode
+              ? reachable
+                ? "纯文本送到 Label Studio。每篇文档都有标注后，平台会拉回 labels 和 spans，并冻结一个新版本。JSONL 导入仍然可用。"
+                : "当前没有连上 Label Studio。可以先做一次演练冻结，确认回写；真正标注需要把文本标注服务和平台一起启动。"
+              : reachable
+                ? "标注画在外部标注服务里。任务或作业完成后，平台会导出并冻结一个新版本。"
+                : "当前没有连上标注服务。可以先做一次演练冻结，确认回写；真正画框需要把标注服务和平台一起启动。"}
           </p>
         </div>
         {canWrite ? (
@@ -84,7 +100,7 @@ export function AnnotationPanel({
           <p className="text-xs text-muted-foreground">标注员可以打开已有任务，创建和冻结需要成员或管理员。</p>
         )}
       </div>
-      {service && !service.webhook_configured && reachable ? (
+      {active && !active.webhook_configured && reachable ? (
         <p className="text-xs text-muted-foreground">自动回调还没配齐。标注完成后用「手动导出并冻结」。</p>
       ) : null}
       {error ? <p className="text-sm text-destructive">{error}</p> : null}
@@ -94,7 +110,7 @@ export function AnnotationPanel({
           <div key={task.id} className="grid gap-2 rounded-lg border border-border px-3 py-3 text-sm md:grid-cols-[minmax(0,1fr)_auto] md:items-center">
             <div>
               <div>
-                v{task.version} · {annotationStatusName(task.status)} · {task.mode === "simulate" ? "演练" : "标注服务"}
+                v{task.version} · {annotationStatusName(task.status)} · {task.mode === "simulate" ? "演练" : task.tool === "label_studio" ? "Label Studio" : "标注服务"}
                 {task.result_version ? ` · 已写入 v${task.result_version}` : ""}
               </div>
               <div className="mt-1 text-xs text-muted-foreground">{formatTime(task.created_at)}</div>
@@ -126,7 +142,7 @@ export function AnnotationPanel({
           </div>
         ))}
       </div>
-      {kind === "video" ? <p className="text-xs text-muted-foreground">视频会连同帧级跟踪和片段标签一起版本化。这一阶段不训练视频。</p> : null}
+      {kind === "video" ? <p className="text-xs text-muted-foreground">视频会连同帧级跟踪和片段标签一起版本化。训练页可以选择逐帧检测与跟踪，或视频分类。</p> : null}
     </section>
   );
 }

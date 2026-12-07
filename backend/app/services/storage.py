@@ -17,6 +17,10 @@ MAX_FILES = 5000
 MAX_UNCOMPRESSED = 512 * 1024 * 1024
 SAMPLE_NAME = "示例：常见物体"
 SAMPLE_DESCRIPTION = "内置的微型合成数据，类别是人、自行车、汽车、狗和瓶子。标注为 COCO JSON，部分实例带有折线、关键点或多边形。"
+VIDEO_SAMPLE_NAME = "示例：短片"
+VIDEO_SAMPLE_DESCRIPTION = "内置的微型合成短片，带逐帧框、跟踪编号和动作片段。帧图在 frames 目录，方便直接训练。"
+TEXT_SAMPLE_NAME = "示例：短文"
+TEXT_SAMPLE_DESCRIPTION = "内置的微型文档，每行有整篇类别和片段标签，可与 JSONL 导入或 Label Studio 对齐。"
 
 
 class ImportFailure(Exception):
@@ -29,14 +33,71 @@ def seed_sample_if_empty(db: Session) -> Dataset | None:
     count = db.scalar(select(func.count()).select_from(Dataset))
     if count:
         return None
-    if not settings.sample_dir.exists():
-        return None
-    return import_folder(
+    image = None
+    if settings.sample_dir.exists():
+        image = import_folder(
+            db,
+            settings.sample_dir,
+            name=SAMPLE_NAME,
+            description=SAMPLE_DESCRIPTION,
+            note="首次启动时导入的内置示例",
+        )
+    from app.services.modalities import import_text_file, import_video_folder
+
+    video_dir = sample_root() / "video_mini"
+    if video_dir.exists():
+        import_video_folder(
+            db,
+            video_dir,
+            name=VIDEO_SAMPLE_NAME,
+            description=VIDEO_SAMPLE_DESCRIPTION,
+            note="首次启动时导入的视频示例",
+        )
+    text_file = sample_root() / "text_mini" / "documents.jsonl"
+    if text_file.is_file():
+        import_text_file(
+            db,
+            text_file.read_text(encoding="utf-8"),
+            name=TEXT_SAMPLE_NAME,
+            description=TEXT_SAMPLE_DESCRIPTION,
+            note="首次启动时导入的文本示例",
+            text_kind="document",
+        )
+    return image
+
+
+def sample_root() -> Path:
+    return settings.sample_dir.parent
+
+
+def import_video_sample(db: Session) -> Dataset:
+    from app.services.modalities import import_video_folder
+
+    folder = sample_root() / "video_mini"
+    if not folder.exists():
+        raise ImportFailure([f"找不到内置视频示例目录 {folder}"])
+    return import_video_folder(
         db,
-        settings.sample_dir,
-        name=SAMPLE_NAME,
-        description=SAMPLE_DESCRIPTION,
-        note="首次启动时导入的内置示例",
+        folder,
+        name=VIDEO_SAMPLE_NAME,
+        description=VIDEO_SAMPLE_DESCRIPTION,
+        note="从内置视频示例导入",
+    )
+
+
+def import_text_sample(db: Session) -> Dataset:
+    from app.services.modalities import import_text_file
+
+    path = sample_root() / "text_mini" / "documents.jsonl"
+    if not path.is_file():
+        raise ImportFailure([f"找不到内置文本示例 {path}"])
+    return import_text_file(
+        db,
+        path.read_text(encoding="utf-8"),
+        name=TEXT_SAMPLE_NAME,
+        description=TEXT_SAMPLE_DESCRIPTION,
+        note="从内置文本示例导入",
+        text_kind="document",
     )
 
 

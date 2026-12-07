@@ -1,0 +1,20 @@
+# 可选的 Label Studio 社区版。不放进默认的 docker compose up。
+# bash scripts/up.sh 会在 WITH_LABEL_STUDIO=1（默认）时启动它。
+# 只跑官方镜像，不改它的源码。
+
+services:
+  label-studio:
+    image: ${LABEL_STUDIO_IMAGE:-heartexlabs/label-studio:1.13.1}
+    ports:
+      - "8081:8080"
+    environment:
+      LABEL_STUDIO_USERNAME: labelstudio
+      LABEL_STUDIO_PASSWORD: labelstudio-local
+      LABEL_STUDIO_DISABLE_SIGNUP_WITHOUT_LINK: "true"
+    networks:
+      - kmlops
+
+networks:
+  kmlops:
+    external: true
+    name: kmlops

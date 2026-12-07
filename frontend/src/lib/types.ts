@@ -101,6 +101,8 @@ export type AnnotationTask = {
   version: number;
   status: string;
   mode: string;
+  tool?: string;
+  external_id?: string;
   cvat_url: string;
   error: string;
   webhook_note: string;
@@ -113,6 +115,12 @@ export type AnnotationService = {
   reachable: boolean;
   ui_url: string;
   webhook_configured: boolean;
+  label_studio?: {
+    mode: string;
+    reachable: boolean;
+    ui_url: string;
+    webhook_configured: boolean;
+  };
 };
 
 export type SessionUser = {
@@ -146,6 +154,7 @@ export type TaskInfo = {
   geometry: string;
   derive: string;
   limit: string;
+  modality?: string;
 };
 
 export type Framework = {
@@ -221,6 +230,8 @@ export type Metric = {
   mask_iou?: number;
   keypoint_distance?: number;
   line_distance?: number;
+  track_accuracy?: number;
+  span_f1?: number;
 };
 
 export type TrainJob = {
@@ -288,6 +299,7 @@ export type Overview = {
   artifacts: number;
   convert_jobs: number;
   gates_passed?: number;
+  gates_failed?: number;
   registered_models?: number;
   sample_dataset_id: string | null;
   recent_jobs: TrainJob[];

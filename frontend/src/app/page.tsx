@@ -11,11 +11,11 @@ import { formatTime, taskName } from "@/lib/labels";
 import type { Overview } from "@/lib/types";
 
 const STEPS = [
-  ["任务", "五种图像任务"],
-  ["训练", "记录版本和超参"],
+  ["数据", "图像、视频、文本"],
+  ["训练", "同一套适配器"],
   ["门禁", "不过就不能导出"],
   ["导出", "发布 ONNX"],
-  ["转换", "量化或打包"],
+  ["转换", "FP16 或 INT8"],
   ["登记", "版本可回滚"],
 ];
 
@@ -39,6 +39,7 @@ export default function HomePage() {
     ["数据集", data.datasets],
     ["进行中的训练", data.running_jobs],
     ["门禁通过", data.gates_passed ?? 0],
+    ["门禁未过", data.gates_failed ?? 0],
     ["ONNX 产物", data.artifacts],
     ["转换任务", data.convert_jobs],
     ["已登记模型", data.registered_models ?? 0],
@@ -51,7 +52,7 @@ export default function HomePage() {
           <p className="text-xs tracking-[0.18em] text-primary">KMLOPS</p>
           <h1 className="mt-1 font-heading text-3xl tracking-tight md:text-4xl">训练、过门禁，再登记可回滚的模型</h1>
           <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
-            选一种图像任务，用可替换的框架训练并记下数据集版本、超参和指标。评估通过后才能导出 ONNX、做芯片转换，并把产物登记成可以回滚的版本。
+            图像、视频和文本文档共用同一套版本、训练接口和门禁。评估通过后才能导出 ONNX、做芯片转换，并把产物登记成可以回滚的版本。
           </p>
         </div>
         <div className="flex gap-2">
@@ -60,6 +61,9 @@ export default function HomePage() {
               打开示例数据
             </Button>
           ) : null}
+          <Button variant="outline" nativeButton={false} render={<Link href="/monitor" />}>
+            监控
+          </Button>
           <Button nativeButton={false} render={<Link href="/training" />}>开始训练</Button>
         </div>
       </div>

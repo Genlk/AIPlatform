@@ -40,9 +40,13 @@ def test_import_sample_and_project_polyline() -> None:
             "classification",
             "keypoints",
             "line_detection",
+            "video_tracking",
+            "video_action",
+            "text_classification",
+            "sequence_labeling",
         }
         frameworks = client.get("/api/frameworks").json()
         assert any(item["id"] == "pytorch" and item["implemented"] for item in frameworks)
         assert any(item["id"] == "external" and not item["implemented"] for item in frameworks)
         plugins = client.get("/api/plugins").json()
-        assert {item["id"] for item in plugins} == {"generic_ort", "dynamic_int8"}
+        assert {item["id"] for item in plugins} == {"generic_ort", "dynamic_int8", "fp16", "static_int8"}

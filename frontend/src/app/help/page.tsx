@@ -44,10 +44,15 @@ export default function HelpPage() {
           能从掩码、多边形、折线或关键点得到框。不能从框编造掩码或折线。任务视图里的虚线框表示这个框是派生的。分类默认取面积最大的实例类别。
         </p>
       </Section>
-      <Section title="从示例到 ONNX">
+      <Section title="从示例到模型库">
         <p>
-          打开<Link className="underline" href="/datasets">数据集</Link>里的示例，或在<Link className="underline" href="/training">训练</Link>页选择「图像分类」和 PyTorch。默认大约 4 个轮次，CPU 上很快结束。完成后下载 ONNX，再到
-          <Link className="underline" href="/convert">芯片转换</Link>选一个插件。
+          打开<Link className="underline" href="/datasets">数据集</Link>里的示例，或在<Link className="underline" href="/training">训练</Link>页选择「图像分类」和 PyTorch。表单里的评估门禁可以改阈值。默认大约 4 个轮次，CPU 上很快结束。
+        </p>
+        <p>
+          训练详情会记下数据集版本、任务、框架、超参和每轮指标，并用最后一轮自动评估。门禁未通过时不能导出。通过后点「导出 ONNX」，再到
+          <Link className="underline" href="/convert">芯片转换</Link>选一个插件，最后在训练详情里登记 ONNX 或转换包。
+          <Link className="underline" href="/registry">模型库</Link>里可以把当前版本回滚到更早的一版。
+          <Link className="underline" href="/experiments">实验</Link>页能并排查看这些记录。
         </p>
         <p className="text-muted-foreground">
           检测、分割、关键点和折线也能训练，但示例网络每张图片只学习一个主实例。投影结果仍然保留全部实例，方便换成完整训练器。

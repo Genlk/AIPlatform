@@ -34,13 +34,20 @@ function ConvertHome() {
         setArtifacts(artifactRows);
         setJobs(jobRows);
         setPluginId((current) => current || pluginRows[0]?.id || "");
-        setArtifactId((current) => current || search.get("artifact") || artifactRows[0]?.id || "");
+        const usable = artifactRows.filter((item) => item.released);
+        setArtifactId((current) => {
+          if (usable.some((item) => item.id === current)) return current;
+          const requested = search.get("artifact") || "";
+          if (usable.some((item) => item.id === requested)) return requested;
+          return usable[0]?.id || "";
+        });
         setReady(true);
       })
       .catch((reason) => setError(reason instanceof Error ? reason.message : "加载失败"));
   }, [search]);
 
   const plugin = plugins.find((item) => item.id === pluginId);
+  const released = artifacts.filter((item) => item.released);
 
   useEffect(() => {
     if (!plugin) return;
@@ -80,7 +87,7 @@ function ConvertHome() {
       <div>
         <h1 className="font-heading text-3xl tracking-tight">芯片转换</h1>
         <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
-          插件接收 ONNX、校准图片和量化配置，输出一个可下载的包。当前两个插件都走 ONNX Runtime，不绑定厂商工具链。
+          插件接收已导出的 ONNX、校准图片和量化配置，输出一个可下载的包。未通过门禁或尚未导出的产物不会出现在这里。
         </p>
       </div>
       <div className="grid gap-3 md:grid-cols-2">
@@ -103,8 +110,8 @@ function ConvertHome() {
             <CardTitle>新建转换</CardTitle>
           </CardHeader>
           <CardContent className="grid gap-3">
-            {artifacts.length === 0 ? (
-              <EmptyBlock title="还没有 ONNX" body="训练完成后再回来转换。" />
+            {released.length === 0 ? (
+              <EmptyBlock title="还没有已导出的 ONNX" body="训练并通过评估门禁、导出之后，再回来转换。" />
             ) : (
               <>
                 <div className="grid gap-1.5">
@@ -113,7 +120,7 @@ function ConvertHome() {
                     value={artifactId}
                     onChange={setArtifactId}
                     placeholder="选择 ONNX"
-                    options={artifacts.map((item) => ({
+                    options={released.map((item) => ({
                       value: item.id,
                       label: `${taskName(item.task)} · ${item.dataset_name}`,
                     }))}

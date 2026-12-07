@@ -63,11 +63,18 @@ export default function ConvertDetailPage() {
         </div>
         <p className="mt-1 text-sm text-muted-foreground">{formatTime(job.created_at)}</p>
       </div>
-      {job.ready ? (
-        <Button nativeButton={false} render={<a href={mediaUrl(`/api/convert-jobs/${job.id}/download`)} />}>
-          下载转换包
-        </Button>
-      ) : null}
+      <div className="flex flex-wrap gap-2">
+        {job.ready ? (
+          <Button nativeButton={false} render={<a href={mediaUrl(`/api/convert-jobs/${job.id}/download`)} />}>
+            下载转换包
+          </Button>
+        ) : null}
+        {job.ready && job.job_id ? (
+          <Button variant="outline" nativeButton={false} render={<Link href={`/training/${job.job_id}`} />}>
+            回到训练并登记
+          </Button>
+        ) : null}
+      </div>
       {job.error ? <p className="text-sm text-destructive">{job.error}</p> : null}
       <pre className="max-h-80 overflow-auto rounded-xl bg-[#241f1a] p-4 font-mono text-xs leading-5 text-[#f3efe6]">{log || "日志还是空的。"}</pre>
     </div>

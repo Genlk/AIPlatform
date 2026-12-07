@@ -6,6 +6,7 @@ import threading
 from app.auth.service import seed_identity
 from app.config import settings
 from app.database import SessionLocal, init_db
+from app.gates import seed_gates
 from app.services.runner import run_pending_once
 from app.services.storage import seed_sample_if_empty
 
@@ -30,6 +31,7 @@ def main() -> None:
         db = SessionLocal()
         try:
             seed_identity(db)
+            seed_gates(db)
             if settings.auto_seed:
                 seed_sample_if_empty(db)
         finally:

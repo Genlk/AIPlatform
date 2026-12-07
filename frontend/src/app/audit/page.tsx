@@ -11,6 +11,11 @@ const ACTION_NAME: Record<string, string> = {
   "dataset.freeze": "冻结数据集版本",
   "annotation.create": "创建标注任务",
   "train.start": "开始训练",
+  "gate.evaluate": "评估门禁",
+  "gate.update": "修改默认门禁",
+  "model.export": "导出 ONNX",
+  "model.register": "登记模型",
+  "model.rollback": "回滚模型",
   "convert.start": "开始芯片转换",
   "user.create": "创建账号",
   "text.handoff": "尝试外部文本标注",
@@ -42,7 +47,7 @@ export default function AuditPage() {
     <div className="mx-auto grid max-w-4xl gap-4">
       <div>
         <h1 className="font-heading text-3xl tracking-tight">审计</h1>
-        <p className="mt-1 text-sm text-muted-foreground">登录、导入、冻结、创建标注任务，以及训练和转换的开始，会留在这里。</p>
+        <p className="mt-1 text-sm text-muted-foreground">登录、导入、冻结、训练、评估、导出、登记、回滚和转换的开始，会留在这里。</p>
       </div>
       {rows.length === 0 ? <p className="text-sm text-muted-foreground">还没有记录。</p> : null}
       <div className="grid gap-2">

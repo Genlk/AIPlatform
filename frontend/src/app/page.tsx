@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { StatusBadge } from "@/components/status-badge";
+import { GateBadge, StatusBadge } from "@/components/status-badge";
 import { ErrorBlock, LoadingBlock } from "@/components/states";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -11,10 +11,12 @@ import { formatTime, taskName } from "@/lib/labels";
 import type { Overview } from "@/lib/types";
 
 const STEPS = [
-  ["数据集", "一份 COCO，可选折线"],
-  ["任务", "按任务过滤或派生几何"],
-  ["训练", "适配器导出 ONNX"],
-  ["转换", "插件打成芯片侧的包"],
+  ["任务", "五种图像任务"],
+  ["训练", "记录版本和超参"],
+  ["门禁", "不过就不能导出"],
+  ["导出", "发布 ONNX"],
+  ["转换", "量化或打包"],
+  ["登记", "版本可回滚"],
 ];
 
 export default function HomePage() {
@@ -36,8 +38,10 @@ export default function HomePage() {
   const stats = [
     ["数据集", data.datasets],
     ["进行中的训练", data.running_jobs],
+    ["门禁通过", data.gates_passed ?? 0],
     ["ONNX 产物", data.artifacts],
     ["转换任务", data.convert_jobs],
+    ["已登记模型", data.registered_models ?? 0],
   ];
 
   return (
@@ -45,9 +49,9 @@ export default function HomePage() {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="text-xs tracking-[0.18em] text-primary">KMLOPS</p>
-          <h1 className="mt-1 font-heading text-3xl tracking-tight md:text-4xl">一份标注，训练到可部署的 ONNX</h1>
+          <h1 className="mt-1 font-heading text-3xl tracking-tight md:text-4xl">训练、过门禁，再登记可回滚的模型</h1>
           <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
-            在笔记本或几台机器上管理数据集、选择任务、用可替换的训练框架导出 ONNX，再按插件转换到不同芯片。示例数据已经放在库里。
+            选一种图像任务，用可替换的框架训练并记下数据集版本、超参和指标。评估通过后才能导出 ONNX、做芯片转换，并把产物登记成可以回滚的版本。
           </p>
         </div>
         <div className="flex gap-2">
@@ -60,7 +64,7 @@ export default function HomePage() {
         </div>
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {stats.map(([label, value]) => (
           <Card key={String(label)}>
             <CardHeader>
@@ -71,7 +75,7 @@ export default function HomePage() {
         ))}
       </div>
 
-      <div className="grid gap-3 md:grid-cols-4">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
         {STEPS.map(([title, body], index) => (
           <div key={title} className="rounded-xl border border-border bg-card px-4 py-3">
             <div className="font-mono text-xs text-primary">0{index + 1}</div>
@@ -87,7 +91,7 @@ export default function HomePage() {
         </CardHeader>
         <CardContent>
           {data.recent_jobs.length === 0 ? (
-            <p className="text-sm text-muted-foreground">还没有训练任务。从示例数据跑一次图像分类，就能得到 ONNX。</p>
+            <p className="text-sm text-muted-foreground">还没有训练任务。从示例数据跑一次图像分类，过门禁后就能导出 ONNX。</p>
           ) : (
             <div className="grid gap-2">
               {data.recent_jobs.map((job) => (
@@ -97,8 +101,35 @@ export default function HomePage() {
                   </span>
                   <span className="flex items-center gap-2">
                     <span className="text-xs text-muted-foreground">{formatTime(job.created_at)}</span>
+                    <GateBadge status={job.gate_status} />
                     <StatusBadge status={job.status} />
                   </span>
+                </Link>
+              ))}
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>模型库</CardTitle>
+        </CardHeader>
+        <CardContent>
+          {(data.recent_releases ?? []).length === 0 ? (
+            <p className="text-sm text-muted-foreground">还没有登记的版本。导出或转换完成后，可以在训练详情里登记，之后也能回滚。</p>
+          ) : (
+            <div className="grid gap-2">
+              {data.recent_releases?.map((item) => (
+                <Link
+                  key={`${item.series_id}-${item.version}-${item.kind}`}
+                  href={`/registry/${item.series_id}`}
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border px-3 py-2 text-sm hover:bg-muted"
+                >
+                  <span>
+                    {item.name} · v{item.version} · {item.kind === "package" ? "芯片包" : "ONNX"}
+                  </span>
+                  <span className="text-xs text-muted-foreground">{item.active ? "当前版本" : "历史版本"}</span>
                 </Link>
               ))}
             </div>

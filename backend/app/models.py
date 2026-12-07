@@ -3,7 +3,7 @@ from __future__ import annotations
 import uuid
 from datetime import datetime, timezone
 
-from sqlalchemy import ForeignKey, Integer, String, Text
+from sqlalchemy import ForeignKey, Integer, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.database import Base
@@ -61,6 +61,9 @@ class TrainJob(Base):
     created_at: Mapped[str] = mapped_column(String(40), default=now_iso)
     started_at: Mapped[str] = mapped_column(String(40), default="")
     finished_at: Mapped[str] = mapped_column(String(40), default="")
+    gate_json: Mapped[str] = mapped_column(Text, default="")
+    gate_status: Mapped[str] = mapped_column(String(20), default="")
+    gate_result_json: Mapped[str] = mapped_column(Text, default="")
 
 
 class Artifact(Base):
@@ -76,6 +79,8 @@ class Artifact(Base):
     storage_path: Mapped[str] = mapped_column(Text)
     size_bytes: Mapped[int] = mapped_column(Integer, default=0)
     meta_json: Mapped[str] = mapped_column(Text, default="{}")
+    released: Mapped[int] = mapped_column(Integer, default=0)
+    released_at: Mapped[str] = mapped_column(String(40), default="")
     created_at: Mapped[str] = mapped_column(String(40), default=now_iso)
 
 
@@ -162,3 +167,45 @@ class AnnotationTask(Base):
     created_by: Mapped[str] = mapped_column(String(32), default="")
     created_at: Mapped[str] = mapped_column(String(40), default=now_iso)
     updated_at: Mapped[str] = mapped_column(String(40), default=now_iso)
+
+
+class GateProfile(Base):
+    """每个任务一条默认可配置门禁。已创建的训练会保存自己的快照。"""
+
+    __tablename__ = "gate_profiles"
+
+    id: Mapped[str] = mapped_column(String(32), primary_key=True, default=new_id)
+    task: Mapped[str] = mapped_column(String(40), unique=True, index=True)
+    name: Mapped[str] = mapped_column(String(80), default="demo")
+    description: Mapped[str] = mapped_column(Text, default="")
+    checks_json: Mapped[str] = mapped_column(Text, default="[]")
+    updated_at: Mapped[str] = mapped_column(String(40), default=now_iso)
+
+
+class ModelSeries(Base):
+    __tablename__ = "model_series"
+
+    id: Mapped[str] = mapped_column(String(32), primary_key=True, default=new_id)
+    name: Mapped[str] = mapped_column(String(200), unique=True)
+    task: Mapped[str] = mapped_column(String(40), index=True)
+    description: Mapped[str] = mapped_column(Text, default="")
+    active_version: Mapped[int] = mapped_column(Integer, default=0)
+    created_at: Mapped[str] = mapped_column(String(40), default=now_iso)
+
+
+class ModelRelease(Base):
+    __tablename__ = "model_releases"
+    __table_args__ = (UniqueConstraint("series_id", "version", name="uq_model_release_version"),)
+
+    id: Mapped[str] = mapped_column(String(32), primary_key=True, default=new_id)
+    series_id: Mapped[str] = mapped_column(ForeignKey("model_series.id", ondelete="CASCADE"), index=True)
+    version: Mapped[int] = mapped_column(Integer)
+    job_id: Mapped[str] = mapped_column(String(32), default="", index=True)
+    artifact_id: Mapped[str] = mapped_column(String(32), default="")
+    convert_job_id: Mapped[str] = mapped_column(String(32), default="")
+    kind: Mapped[str] = mapped_column(String(20))
+    file_name: Mapped[str] = mapped_column(String(200), default="")
+    storage_path: Mapped[str] = mapped_column(Text, default="")
+    size_bytes: Mapped[int] = mapped_column(Integer, default=0)
+    note: Mapped[str] = mapped_column(Text, default="")
+    created_at: Mapped[str] = mapped_column(String(40), default=now_iso)

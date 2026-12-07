@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { Choice } from "@/components/choice";
-import { StatusBadge } from "@/components/status-badge";
+import { GateFields } from "@/components/gate-fields";
+import { GateBadge, StatusBadge } from "@/components/status-badge";
 import { ErrorBlock, LoadingBlock } from "@/components/states";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -12,7 +13,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { api } from "@/lib/api";
 import { formatTime, taskName } from "@/lib/labels";
-import type { Dataset, Framework, TrainJob } from "@/lib/types";
+import type { Dataset, Framework, GateCatalog, GateCheck, TrainJob } from "@/lib/types";
 
 function TrainingHome() {
   const router = useRouter();
@@ -29,6 +30,8 @@ function TrainingHome() {
   const [batch, setBatch] = useState("4");
   const [imageSize, setImageSize] = useState("96");
   const [lr, setLr] = useState("0.01");
+  const [checks, setChecks] = useState<GateCheck[]>([]);
+  const [gateNote, setGateNote] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [ready, setReady] = useState(false);
@@ -68,6 +71,23 @@ function TrainingHome() {
 
   const chosenFramework = frameworks.find((item) => item.id === framework);
 
+  useEffect(() => {
+    let stop = false;
+    api<GateCatalog>("/api/gates")
+      .then((body) => {
+        if (stop) return;
+        const spec = body.tasks[task];
+        setChecks(spec?.checks ?? []);
+        setGateNote(spec?.description ?? "");
+      })
+      .catch(() => {
+        if (!stop) setChecks([]);
+      });
+    return () => {
+      stop = true;
+    };
+  }, [task]);
+
   async function submit() {
     setBusy(true);
     setError("");
@@ -85,6 +105,9 @@ function TrainingHome() {
             image_size: Number(imageSize),
             learning_rate: Number(lr),
           },
+          gate: checks.length
+            ? { name: "demo", description: gateNote, task, checks }
+            : undefined,
         }),
       });
       router.push(`/training/${job.id}`);
@@ -101,7 +124,9 @@ function TrainingHome() {
     <div className="mx-auto grid max-w-6xl gap-5 lg:grid-cols-[22rem_minmax(0,1fr)]">
       <div>
         <h1 className="font-heading text-3xl tracking-tight">训练</h1>
-        <p className="mt-1 text-sm text-muted-foreground">PyTorch 适配器会在 CPU 上训练一个小网络，并导出可通过检查的 ONNX。视频和文本这一阶段只入库，不在这里训练。</p>
+        <p className="mt-1 text-sm text-muted-foreground">
+          选择图像任务和 PyTorch。训练结束后按下面的门禁评估，通过后才能导出 ONNX，再做芯片转换并登记到模型库。视频和文本这一阶段只入库。
+        </p>
         <Card className="mt-4">
           <CardHeader>
             <CardTitle>新建任务</CardTitle>
@@ -156,6 +181,11 @@ function TrainingHome() {
                 <Input value={lr} onChange={(event) => setLr(event.target.value)} inputMode="decimal" />
               </Field>
             </div>
+            <div className="grid gap-1.5">
+              <Label>评估门禁</Label>
+              <GateFields checks={checks} onChange={setChecks} />
+              {gateNote ? <p className="text-xs text-muted-foreground">{gateNote} 提交前可以改阈值。</p> : null}
+            </div>
             {chosenFramework ? <p className="text-xs text-muted-foreground">{chosenFramework.description}</p> : null}
             {task !== "classification" ? (
               <p className="text-xs text-muted-foreground">示例网络每张图片只监督一个主实例。投影文件仍保留全部实例。</p>
@@ -182,7 +212,10 @@ function TrainingHome() {
                 <span className="font-medium">
                   {taskName(job.task)} · {job.dataset_name}
                 </span>
-                <StatusBadge status={job.status} />
+                <span className="flex items-center gap-2">
+                  <GateBadge status={job.gate_status} />
+                  <StatusBadge status={job.status} />
+                </span>
               </div>
               <div className="mt-1 text-xs text-muted-foreground">
                 {job.framework} · v{job.version} · {formatTime(job.created_at)}

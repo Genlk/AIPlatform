@@ -10,6 +10,7 @@ import onnx
 from app.config import settings
 from app.coco.project import project_task
 from app.database import SessionLocal, claim_queued
+from app.gates import apply_gate
 from app.models import Artifact, ConvertJob, DatasetVersion, TrainJob, new_id, now_iso
 from app.plugins.base import ConvertContext
 from app.plugins.registry import get_plugin
@@ -118,12 +119,14 @@ def execute_train(job_id: str) -> None:
         if job.status == "cancelled":
             log("导出完成前任务被取消，不登记为成功")
             return
+        gate_result = apply_gate(job)
         job.status = "succeeded"
         job.artifact_id = artifact.id
         job.finished_at = now_iso()
         job.error = ""
         db.commit()
-        log(f"ONNX 已通过检查，产物 {artifact.id}")
+        outcome = "通过" if gate_result["passed"] else "未通过"
+        log(f"ONNX 已通过检查，产物 {artifact.id}。评估门禁{outcome}，尚未发布。")
     except Exception as exc:  # noqa: BLE001 - 任务失败需要落库
         db.rollback()
         if log:

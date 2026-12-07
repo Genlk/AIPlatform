@@ -175,6 +175,43 @@ export type Plugin = {
   config_schema: { fields: PluginField[] };
 };
 
+export type GateCheck = {
+  metric: string;
+  op: string;
+  threshold: number;
+  value?: number | null;
+  passed?: boolean;
+  reason?: string;
+};
+
+export type GateSpec = {
+  name: string;
+  task?: string;
+  description?: string;
+  checks: GateCheck[];
+  updated_at?: string;
+};
+
+export type GateCatalog = {
+  tasks: Record<string, GateSpec>;
+};
+
+export type PackageRef = {
+  id: string;
+  plugin_id: string;
+  status: string;
+  ready: boolean;
+  created_at: string;
+};
+
+export type ReleaseRef = {
+  series_id: string;
+  series_name: string;
+  version: number;
+  kind: string;
+  active: boolean;
+};
+
 export type Metric = {
   epoch: number;
   epochs: number;
@@ -199,6 +236,13 @@ export type TrainJob = {
   metrics: Metric[];
   artifact_id: string;
   artifact_size: number;
+  hyperparameters?: Record<string, number | string>;
+  gate?: GateSpec | null;
+  gate_status?: string;
+  gate_result?: { passed: boolean; checks: GateCheck[]; epoch?: number | null } | null;
+  exported?: boolean;
+  packages?: PackageRef[];
+  releases?: ReleaseRef[];
   created_at: string;
   started_at: string;
   finished_at: string;
@@ -218,11 +262,13 @@ export type Artifact = {
   classes: { index: number; category_id: number; name: string }[];
   outputs: string[];
   image_size?: number;
+  released?: boolean;
 };
 
 export type ConvertJob = {
   id: string;
   artifact_id: string;
+  job_id?: string;
   plugin_id: string;
   config: Record<string, string | number>;
   status: string;
@@ -241,9 +287,48 @@ export type Overview = {
   running_jobs: number;
   artifacts: number;
   convert_jobs: number;
+  gates_passed?: number;
+  registered_models?: number;
   sample_dataset_id: string | null;
   recent_jobs: TrainJob[];
   recent_converts: ConvertJob[];
+  recent_releases?: ModelReleaseRow[];
+};
+
+export type ModelVersion = {
+  id: string;
+  version: number;
+  kind: string;
+  job_id: string;
+  artifact_id: string;
+  convert_job_id: string;
+  file_name: string;
+  size_bytes: number;
+  note: string;
+  created_at: string;
+  active: boolean;
+};
+
+export type ModelSeries = {
+  id: string;
+  name: string;
+  task: string;
+  description: string;
+  active_version: number;
+  version_count: number;
+  created_at: string;
+  active: ModelVersion | null;
+  versions?: ModelVersion[];
+};
+
+export type ModelReleaseRow = {
+  series_id: string;
+  name: string;
+  task: string;
+  version: number;
+  kind: string;
+  active: boolean;
+  created_at: string;
 };
 
 export type Projection = {

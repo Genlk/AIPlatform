@@ -22,6 +22,7 @@ from app.cvat.service import (
 )
 from app.database import get_db
 from app.models import AnnotationTask, Dataset
+from app.pages.schema import EXAMPLE as PAGE_EXAMPLE
 from app.services.modalities import TEXT_EXAMPLE, VIDEO_EXAMPLE
 from app.services.storage import get_version, latest_version
 from app.labelstudio.service import (
@@ -52,6 +53,14 @@ def video_schema() -> dict:
     return {
         "description": "视频数据集用一份 JSON 描述文件和视频文件。tracks 是帧级检测或跟踪，segments 是片段级分类。",
         "example": VIDEO_EXAMPLE,
+    }
+
+
+@router.get("/schemas/page")
+def page_schema() -> dict:
+    return {
+        "description": "页面标注在 COCO 的 images、annotations、categories 之外增加 pages 和 expressions。schema 固定为 kmlops.page.v1。",
+        "example": PAGE_EXAMPLE,
     }
 
 
@@ -87,6 +96,8 @@ def create_task(
     dataset = db.get(Dataset, dataset_id)
     if dataset is None:
         raise HTTPException(status_code=404, detail="数据集不存在")
+    if dataset.kind == "page":
+        raise HTTPException(status_code=422, detail="页面数据集用扩展标注导入，不送到图像或文本标注服务。")
     version_no = body.version
     if version_no is None:
         latest = latest_version(db, dataset.id)

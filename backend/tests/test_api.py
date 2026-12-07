@@ -44,6 +44,10 @@ def test_import_sample_and_project_polyline() -> None:
             "video_action",
             "text_classification",
             "sequence_labeling",
+            "page_preprocess",
+            "layout_analysis",
+            "script_recognition",
+            "expression_recognition",
         }
         frameworks = client.get("/api/frameworks").json()
         assert any(item["id"] == "pytorch" and item["implemented"] for item in frameworks)

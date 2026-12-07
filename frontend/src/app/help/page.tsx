@@ -24,7 +24,7 @@ export default function HelpPage() {
       <Section title="四层">
         <ol className="list-decimal space-y-1 pl-5">
           <li>数据集：图像是 COCO JSON 加可选折线；视频和文本共用同一套版本。文件放在本地或共享磁盘。</li>
-          <li>任务目录：五种图像任务，视频的逐帧检测与跟踪、视频分类，以及文本分类和序列标注。训练接口仍是数据版本、配置、框架和指标。</li>
+          <li>任务目录：五种图像任务，视频的逐帧检测与跟踪、视频分类，文本分类和序列标注，以及页面的预处理、版面、文字和表达式。训练接口仍是数据版本、配置、框架和指标。</li>
           <li>训练适配器：框架可以替换。统一出口是 ONNX。</li>
           <li>芯片插件：吃 ONNX、校准数据和量化配置，吐出一个包。</li>
         </ol>
@@ -63,6 +63,10 @@ export default function HelpPage() {
         <p>
           在 <code className="font-mono">backend/app/training/</code> 新增一个类，实现 <code className="font-mono">train(TrainContext) -&gt; TrainResult</code>，并把它放进 <code className="font-mono">registry.py</code> 的列表。必须写出能通过检查的 ONNX，不要返回假文件。外部框架那一项就是按这个接口留下的占位。
         </p>
+      </Section>
+      <Section title="页面识别">
+        <p>页面数据集使用 kmlops.page.v1。矩形框和类别仍是 COCO 字段。pages 记页边四角和阴影，annotations 上的 role、reading_order、column_id 记版面，text、script、lang 记文字行，expressions 记公式、口算树或竖式。</p>
+        <p>四类任务走原来的训练、门禁、ONNX 和芯片转换。预处理看页角和阴影，切题看角色、顺序和栏号，文字看字符错误率和词错误率，公式和竖式看结构。这些阈值是合成示例上的演示余量，可以改。识别分数不是批改质量。</p>
       </Section>
       <Section title="视频和文本">
         <p>视频导入一份 JSON 和视频文件。videos 记录文件和帧率，tracks 记录帧级框、折线和 track id，segments 记录片段分类。图像和视频标注送到 CVAT。训练读 frames/&lt;视频名&gt;/ 下的帧图；没有帧图且本机有 ffmpeg 时会抽帧。</p>

@@ -34,12 +34,13 @@ export default function DatasetsPage() {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="font-heading text-3xl tracking-tight">数据集</h1>
-          <p className="mt-1 text-sm text-muted-foreground">图像、视频和文本放在同一份目录里。训练按数据种类选择任务，不改原始标注。</p>
+          <p className="mt-1 text-sm text-muted-foreground">图像、视频、文本和页面放在同一份目录里。训练按数据种类选择任务，不改原始标注。</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <ImportDialog trigger={<Button>导入图像</Button>} onDone={(dataset) => router.push(`/datasets/${dataset.id}`)} />
           <MediaImport kind="video" trigger={<Button variant="outline">导入视频</Button>} onDone={(dataset) => router.push(`/datasets/${dataset.id}`)} />
           <MediaImport kind="text" trigger={<Button variant="outline">导入文本</Button>} onDone={(dataset) => router.push(`/datasets/${dataset.id}`)} />
+          <MediaImport kind="page" trigger={<Button variant="outline">导入页面</Button>} onDone={(dataset) => router.push(`/datasets/${dataset.id}`)} />
           <Button
             variant="outline"
             onClick={() => {
@@ -60,6 +61,16 @@ export default function DatasetsPage() {
           >
             示例短文
           </Button>
+          <Button
+            variant="outline"
+            onClick={() => {
+              void api<Dataset>("/api/datasets/sample-page", { method: "POST" })
+                .then((dataset) => router.push(`/datasets/${dataset.id}`))
+                .catch((reason) => setError(reason instanceof Error ? reason.message : "无法载入示例页面"));
+            }}
+          >
+            示例页面
+          </Button>
         </div>
       </div>
       {rows.length === 0 ? (
@@ -77,7 +88,10 @@ export default function DatasetsPage() {
               <CardContent className="grid gap-3">
                 <p className="text-sm text-muted-foreground">{dataset.description || "没有说明"}</p>
                 <div className="grid grid-cols-3 gap-2 text-sm">
-                  <Count label={dataset.kind === "video" ? "视频" : dataset.kind === "text" ? "文档" : "图片"} value={dataset.image_count} />
+                  <Count
+                    label={dataset.kind === "video" ? "视频" : dataset.kind === "text" ? "文档" : dataset.kind === "page" ? "页面" : "图片"}
+                    value={dataset.image_count}
+                  />
                   <Count label="标注" value={dataset.annotation_count} />
                   <Count label="版本" value={dataset.version_count} />
                 </div>

@@ -57,7 +57,7 @@ def _ensure_task_matches(dataset: Dataset, task: str) -> None:
         modality = modality_of(task)
     except KeyError as exc:
         raise HTTPException(status_code=422, detail="未知任务类型") from exc
-    expected = {"image": "image", "video": "video", "text": "text"}.get(kind, "image")
+    expected = {"image": "image", "video": "video", "text": "text", "page": "page"}.get(kind, "image")
     if modality != expected:
         raise HTTPException(status_code=422, detail="这个数据集不能训练所选任务")
 

@@ -9,6 +9,7 @@ import onnx
 
 from app.config import settings
 from app.coco.project import project_task
+from app.pages.schema import project_page
 from app.database import SessionLocal, claim_queued
 from app.gates import apply_gate
 from app.models import Artifact, ConvertJob, Dataset, DatasetVersion, TrainJob, new_id, now_iso
@@ -62,7 +63,20 @@ def execute_train(job_id: str) -> None:
         dataset = db.get(Dataset, job.dataset_id)
         kind = dataset.kind if dataset else "image"
         work_dir = settings.data_dir / "jobs" / job_id
-        if kind == "image":
+        if kind == "page":
+            document = json.loads((version_dir(record) / "annotations.json").read_text(encoding="utf-8"))
+            projected = project_page(document, job.task)
+            summary = projected["summary"]
+            log(
+                "页面投影完成："
+                f"保留 {summary['annotations_out']} 条，丢弃 {summary['dropped']}"
+            )
+            train_coco = projected["coco"]
+            document = train_coco
+            projection_path = work_dir / "projection.json"
+            projection_path.parent.mkdir(parents=True, exist_ok=True)
+            projection_path.write_text(json.dumps(train_coco, ensure_ascii=False, indent=2), encoding="utf-8")
+        elif kind == "image":
             coco = read_coco(record)
             projected = project_task(coco, job.task)
             summary = projected["summary"]

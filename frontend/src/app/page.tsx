@@ -11,7 +11,7 @@ import { formatTime, taskName } from "@/lib/labels";
 import type { Overview } from "@/lib/types";
 
 const STEPS = [
-  ["数据", "图像、视频、文本"],
+  ["数据", "图像、视频、文本、页面"],
   ["训练", "同一套适配器"],
   ["门禁", "不过就不能导出"],
   ["导出", "发布 ONNX"],

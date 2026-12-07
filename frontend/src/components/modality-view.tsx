@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { AnnotationPanel } from "@/components/annotation-panel";
 import { Choice } from "@/components/choice";
 import { MediaImport } from "@/components/media-import";
+import { PageView } from "@/components/page-view";
 import { Button } from "@/components/ui/button";
 import { api, mediaUrl } from "@/lib/api";
 import { categoryName, kindName } from "@/lib/labels";
@@ -52,6 +53,7 @@ export function ModalityView({ dataset }: { dataset: Dataset }) {
   }
 
   const kind = dataset.kind || "image";
+  if (kind === "page") return <PageView dataset={dataset} />;
 
   return (
     <div className="mx-auto grid max-w-6xl gap-5">

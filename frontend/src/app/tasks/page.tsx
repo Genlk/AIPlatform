@@ -30,7 +30,7 @@ export default function TasksPage() {
       <div>
         <h1 className="font-heading text-3xl tracking-tight">任务目录</h1>
           <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
-          图像标注按最丰富的几何保存一次。训练前，平台只取出该任务需要的部分。视频和文本各自使用自己的标注，不从图像几何编造。
+          图像标注按最丰富的几何保存一次。训练前，平台只取出该任务需要的部分。视频、文本和页面各自使用自己的标注，不从图像几何编造。页面任务停在识别和结构，不包含批改。
         </p>
       </div>
       <div className="grid gap-3 md:grid-cols-2">

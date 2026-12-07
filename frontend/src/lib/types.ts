@@ -56,6 +56,36 @@ export type VersionDetail = {
   segments?: VideoSegment[];
   documents?: TextDocument[];
   document_count?: number;
+  annotations?: PageMark[];
+  pages?: PageGeometry[];
+  expressions?: PageExpression[];
+};
+
+export type PageMark = Annotation & {
+  role?: string;
+  reading_order?: number;
+  column_id?: number;
+  parent_id?: number;
+  text?: string;
+  script?: string;
+  lang?: string;
+};
+
+export type PageGeometry = {
+  image_id: number;
+  quad: number[];
+  shadow?: number[][];
+};
+
+export type PageExpression = {
+  id: number;
+  image_id: number;
+  kind: string;
+  tokens?: string[];
+  latex?: string;
+  bbox?: number[];
+  expression?: { op?: string; num?: string; args?: unknown[] };
+  vertical?: { operator?: string; operands?: string[]; result?: string };
 };
 
 export type VideoRow = {

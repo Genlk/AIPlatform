@@ -15,7 +15,7 @@ export function MediaImport({
   trigger,
   onDone,
 }: {
-  kind: "video" | "text";
+  kind: "video" | "text" | "page";
   datasetId?: string;
   trigger: React.ReactElement;
   onDone: (dataset: Dataset) => void;
@@ -32,7 +32,7 @@ export function MediaImport({
 
   useEffect(() => {
     if (!open) return;
-    const path = kind === "video" ? "/api/schemas/video" : "/api/schemas/text";
+    const path = kind === "video" ? "/api/schemas/video" : kind === "page" ? "/api/schemas/page" : "/api/schemas/text";
     api<{ example: unknown }>(path)
       .then((body) => setExample(JSON.stringify(body.example, null, 2)))
       .catch(() => setExample(""));
@@ -42,20 +42,24 @@ export function MediaImport({
     setBusy(true);
     setError("");
     try {
-      if (!annotation) throw new ApiError(kind === "video" ? "请选择视频标注 JSON" : "请选择 JSON 或 JSONL");
+      if (!annotation) throw new ApiError(kind === "text" ? "请选择 JSON 或 JSONL" : "请选择标注 JSON");
       const form = new FormData();
       form.set("name", name);
       form.set("description", description);
-      form.set("note", datasetId ? "追加版本" : kind === "video" ? "导入视频" : "导入文本");
+      form.set("note", datasetId ? "追加版本" : kind === "video" ? "导入视频" : kind === "page" ? "导入页面" : "导入文本");
       if (datasetId) form.set("dataset_id", datasetId);
       if (kind === "video") {
         form.set("annotation", annotation);
         videos.forEach((file) => form.append("videos", file));
+      } else if (kind === "page") {
+        form.set("annotation", annotation);
+        videos.forEach((file) => form.append("images", file));
       } else {
         form.set("text_kind", textKind);
         form.set("documents", annotation);
       }
-      const dataset = await api<Dataset>(kind === "video" ? "/api/datasets/import-video" : "/api/datasets/import-text", {
+      const endpoint = kind === "video" ? "/api/datasets/import-video" : kind === "page" ? "/api/datasets/import-page" : "/api/datasets/import-text";
+      const dataset = await api<Dataset>(endpoint, {
         method: "POST",
         body: form,
       });
@@ -73,11 +77,13 @@ export function MediaImport({
       <DialogTrigger render={trigger} />
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>{kind === "video" ? "导入视频" : "导入文本"}</DialogTitle>
+          <DialogTitle>{kind === "video" ? "导入视频" : kind === "page" ? "导入页面" : "导入文本"}</DialogTitle>
           <DialogDescription>
             {kind === "video"
               ? "一份 JSON 描述视频文件、帧级跟踪和片段分类。训练时还需要 frames/<视频名>/ 下的帧图，或本机的 ffmpeg。"
-              : "JSONL 或 JSON 数组。文档和图像文字都可以导入。图像里的文字也可以留在图像数据集上，走标注服务。"}
+              : kind === "page"
+                ? "一份 kmlops.page.v1 JSON，外加图片。页边、版面、文本行和表达式都写在这份标注里。"
+                : "JSONL 或 JSON 数组。文档和图像文字都可以导入。图像里的文字也可以留在图像数据集上，走标注服务。"}
           </DialogDescription>
         </DialogHeader>
         <div className="grid max-h-[65vh] gap-3 overflow-y-auto pr-1">
@@ -104,13 +110,19 @@ export function MediaImport({
             </div>
           ) : null}
           <div className="grid gap-1.5">
-            <Label htmlFor="media-json">{kind === "video" ? "标注 JSON" : "JSON / JSONL"}</Label>
+            <Label htmlFor="media-json">{kind === "text" ? "JSON / JSONL" : "标注 JSON"}</Label>
             <Input id="media-json" type="file" accept=".json,.jsonl,application/json" onChange={(event) => setAnnotation(event.target.files?.[0] ?? null)} />
           </div>
           {kind === "video" ? (
             <div className="grid gap-1.5">
               <Label htmlFor="media-videos">视频文件</Label>
               <Input id="media-videos" type="file" accept="video/*,.mp4,.mov,.avi,.mkv" multiple onChange={(event) => setVideos(Array.from(event.target.files ?? []))} />
+            </div>
+          ) : null}
+          {kind === "page" ? (
+            <div className="grid gap-1.5">
+              <Label htmlFor="media-pages">页面图片</Label>
+              <Input id="media-pages" type="file" accept="image/*,.png,.jpg,.jpeg,.webp" multiple onChange={(event) => setVideos(Array.from(event.target.files ?? []))} />
             </div>
           ) : null}
           {example ? <pre className="overflow-x-auto rounded-lg bg-muted p-3 text-[11px] leading-5">{example}</pre> : null}

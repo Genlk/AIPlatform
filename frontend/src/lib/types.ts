@@ -165,6 +165,8 @@ export type Framework = {
   implemented: boolean;
 };
 
+export type PluginOption = string | { value: string; label: string };
+
 export type PluginField = {
   key: string;
   label: string;
@@ -172,7 +174,7 @@ export type PluginField = {
   min?: number;
   max?: number;
   default?: string | number;
-  options?: string[];
+  options?: PluginOption[];
 };
 
 export type Plugin = {
@@ -180,6 +182,9 @@ export type Plugin = {
   name: string;
   description: string;
   soc_family: string;
+  vendor?: string;
+  docs_url?: string;
+  install_hint?: string;
   implemented: boolean;
   config_schema: { fields: PluginField[] };
 };

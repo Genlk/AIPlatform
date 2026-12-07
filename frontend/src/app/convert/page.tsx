@@ -12,7 +12,19 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { api } from "@/lib/api";
 import { formatTime, taskName } from "@/lib/labels";
-import type { Artifact, ConvertJob, Plugin } from "@/lib/types";
+import type { Artifact, ConvertJob, Plugin, PluginOption } from "@/lib/types";
+
+const VENDORS: { id: string; title: string }[] = [
+  { id: "", title: "通用" },
+  { id: "rockchip", title: "瑞芯微" },
+  { id: "amlogic", title: "晶晨" },
+  { id: "nvidia", title: "NVIDIA Jetson" },
+  { id: "horizon", title: "地平线" },
+];
+
+function optionOf(option: PluginOption) {
+  return typeof option === "string" ? { value: option, label: option } : option;
+}
 
 function ConvertHome() {
   const router = useRouter();
@@ -87,23 +99,36 @@ function ConvertHome() {
       <div>
         <h1 className="font-heading text-3xl tracking-tight">芯片转换</h1>
         <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
-          插件接收已导出的 ONNX、校准图片和量化配置，输出一个可下载的包。未通过门禁或尚未导出的产物不会出现在这里。
+          先选厂商和插件，再选目标型号。通用插件不需要厂商工具。厂商插件只在本机已安装对应工具链时转换；没装时任务会失败，并说明缺什么。
         </p>
       </div>
-      <div className="grid gap-3 md:grid-cols-2">
-        {plugins.map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            onClick={() => setPluginId(item.id)}
-            className={`rounded-xl border px-4 py-3 text-left ${item.id === pluginId ? "border-primary bg-primary/5" : "border-border bg-card"}`}
-          >
-            <div className="font-medium">{item.name}</div>
-            <div className="mt-1 text-xs text-muted-foreground">{item.soc_family}</div>
-            <p className="mt-2 text-sm text-muted-foreground">{item.description}</p>
-          </button>
-        ))}
-      </div>
+      {[...VENDORS, { id: "other", title: "其他" }].map((group) => {
+        const known = new Set(VENDORS.map((item) => item.id));
+        const rows = plugins.filter((item) => {
+          const vendor = item.vendor || "";
+          return group.id === "other" ? !known.has(vendor) : vendor === group.id;
+        });
+        if (rows.length === 0) return null;
+        return (
+          <section key={group.id || "generic"} className="grid gap-3">
+            <h2 className="font-heading text-xl">{group.title}</h2>
+            <div className="grid gap-3 md:grid-cols-2">
+              {rows.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setPluginId(item.id)}
+                  className={`rounded-xl border px-4 py-3 text-left ${item.id === pluginId ? "border-primary bg-primary/5" : "border-border bg-card"}`}
+                >
+                  <div className="font-medium">{item.name}</div>
+                  <div className="mt-1 text-xs text-muted-foreground">{item.soc_family}</div>
+                  <p className="mt-2 text-sm text-muted-foreground">{item.description}</p>
+                </button>
+              ))}
+            </div>
+          </section>
+        );
+      })}
       <div className="grid gap-5 lg:grid-cols-[22rem_minmax(0,1fr)]">
         <Card>
           <CardHeader>
@@ -126,6 +151,14 @@ function ConvertHome() {
                     }))}
                   />
                 </div>
+                {plugin?.docs_url ? (
+                  <p className="text-xs leading-5 text-muted-foreground">
+                    开始转换时才会检查本机工具链。没有官方工具、型号不对，或这台机器不是目标板时，任务会失败并说明缺什么。
+                    <a className="ml-1 underline" href={plugin.docs_url} target="_blank" rel="noreferrer">
+                      安装文档
+                    </a>
+                  </p>
+                ) : null}
                 {plugin?.config_schema.fields.map((field) => (
                   <div key={field.key} className="grid gap-1.5">
                     <Label>{field.label}</Label>
@@ -134,7 +167,7 @@ function ConvertHome() {
                         value={config[field.key] ?? ""}
                         onChange={(value) => setConfig((current) => ({ ...current, [field.key]: value }))}
                         placeholder={field.label}
-                        options={(field.options ?? []).map((option) => ({ value: option, label: option }))}
+                        options={(field.options ?? []).map(optionOf)}
                       />
                     ) : (
                       <Input

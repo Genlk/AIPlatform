@@ -49,4 +49,4 @@ def test_import_sample_and_project_polyline() -> None:
         assert any(item["id"] == "pytorch" and item["implemented"] for item in frameworks)
         assert any(item["id"] == "external" and not item["implemented"] for item in frameworks)
         plugins = client.get("/api/plugins").json()
-        assert {item["id"] for item in plugins} == {"generic_ort", "dynamic_int8", "fp16", "static_int8"}
+        assert {item["id"] for item in plugins} >= {"generic_ort", "dynamic_int8", "fp16", "static_int8", "rockchip_rknn2", "amlogic_amlnn", "nvidia_jetson", "horizon_hb_mapper"}

@@ -74,7 +74,7 @@ export default function HelpPage() {
       </Section>
       <Section title="增加芯片插件">
         <p>
-          在 <code className="font-mono">backend/app/plugins/</code> 实现 <code className="font-mono">convert(ConvertContext) -&gt; ConvertResult</code>，在 <code className="font-mono">registry.py</code> 登记，或用环境变量 <code className="font-mono">KMLOPS_PLUGINS=模块:类名</code> 追加。现有的通用运行时打包、动态 INT8、FP16 和静态 INT8 可以作为参照。不要在仓库里预置具体厂商芯片。
+          在 <code className="font-mono">backend/app/plugins/</code> 实现 <code className="font-mono">convert(ConvertContext) -&gt; ConvertResult</code>，在 <code className="font-mono">registry.py</code> 登记，或用环境变量 <code className="font-mono">KMLOPS_PLUGINS=模块:类名</code> 追加。通用运行时打包、动态 INT8、FP16 和静态 INT8 不依赖厂商工具。瑞芯微、晶晨、Jetson 和地平线插件会在目录里显示，但只有本机装了公开工具链才会真正转换。
         </p>
       </Section>
     </article>

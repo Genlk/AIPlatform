@@ -9,7 +9,7 @@ KMLOPS 是一个可以在笔记本或三到五台机器上跑起来的通用机�
 1. **数据集。** 图像的标注格式是 COCO JSON，折线写在可选的 `polyline` 字段。视频和文本共用同一套版本。文件放在本地磁盘（或一块共享卷）上。
 2. **任务目录。** 五种图像任务，加上视频的逐帧检测与跟踪、视频分类，以及文本的分类和序列标注。训练入口统一为：数据版本、配置、框架、指标。
 3. **训练适配器。** 框架可以替换。训练和部署的边界是 ONNX。
-4. **芯片插件。** 输入 ONNX、校准数据和量化配置，输出一个压缩包。内置通用运行时包、动态 INT8、FP16 和带校准的静态 INT8。不绑定厂商工具链。
+4. **芯片插件。** 输入 ONNX、校准数据和量化配置，输出一个压缩包。内置通用运行时包、动态 INT8、FP16 和带校准的静态 INT8。瑞芯微、晶晨、Jetson 和地平线插件只调用本机已经安装的公开工具链，仓库里不放 SDK。
 5. **实验与模型库。** 每次训练记下数据集版本、任务、框架、超参、指标和产物。评估门禁通过后才能导出和登记，登记的版本可以回滚。
 
 不使用数据湖、特征仓库或额外的版本管理系统。一块本地目录就够了。
@@ -32,7 +32,7 @@ KMLOPS 是一个可以在笔记本或三到五台机器上跑起来的通用机�
 | --- | --- |
 | `backend/app/coco` | 校验 COCO，并按任务投影 |
 | `backend/app/training` | 训练适配器。`pytorch` 可运行，`external` 是占位 |
-| `backend/app/plugins` | 芯片转换插件。厂商插件用 `KMLOPS_PLUGINS` 追加 |
+| `backend/app/plugins` | 芯片转换插件。通用路径和厂商插件都在这里，额外插件用 `KMLOPS_PLUGINS` 追加 |
 | `backend/app/text_annotators` | 文本标注器。`label_studio` 可用，`external` 会拒绝 |
 | `sample_data/coco_mini` | 内置微型图像示例 |
 | `sample_data/video_mini` | 内置微型视频示例，含帧图 |
@@ -229,7 +229,7 @@ python scripts/generate_sample_coco.py
 本地检查这条闭环：
 
 ```bash
-cd backend && python -m pytest tests/test_registry.py tests/test_train.py tests/test_period2.py tests/test_period34.py
+cd backend && python -m pytest tests/test_registry.py tests/test_train.py tests/test_period2.py tests/test_period34.py tests/test_vendor_plugins.py
 ```
 
 占位框架「外部框架」会明确失败，不会写入假的 ONNX。
@@ -263,9 +263,39 @@ class MyAdapter:
 KMLOPS_PLUGINS=my_package.my_module:MyPlugin
 ```
 
-多个插件用逗号分隔，格式是 `模块:类名`。类要能无参构造。这是留给以后厂商芯片的入口，仓库里不预置具体厂商或 SoC。
+多个插件用逗号分隔，格式是 `模块:类名`。类要能无参构造。`config_schema.fields` 会变成网页上的表单。每个字段可以是 `number` 或 `select`。`select` 的选项可以是字符串，也可以是 `{value, label}`。`ConvertContext` 里有 ONNX 路径、训练时写下的 `meta`、校准数据目录和配置。把 `package.zip` 放到 `ctx.work_dir` 即可。现成的通用参照是 `generic_ort.py`、`dynamic_int8.py`、`fp16.py` 和 `static_int8.py`。
 
-`config_schema.fields` 会变成网页上的表单。每个字段可以是 `number` 或 `select`。`ConvertContext` 里有 ONNX 路径、训练时写下的 `meta`、校准数据目录和配置。把 `package.zip` 放到 `ctx.work_dir` 即可。现成的参照是 `generic_ort.py`、`dynamic_int8.py`、`fp16.py` 和 `static_int8.py`。
+## 厂商芯片插件
+
+芯片转换页按厂商列出插件。选好目标型号后，插件只在检测到官方工具时才把已导出的 ONNX 转成对应文件，并打成 zip。这个 zip 用训练详情里的「登记这个包」写入现有模型库。工具链缺失、目标型号不在官方列表里、或者当前机器不是目标板时，转换任务状态是失败，错误里写明缺什么和公开文档链接，不会假装成功。
+
+仓库不包含这些工具的安装包。下面的环境变量都是可选的；不设置时，Python 类插件查看当前解释器，命令行工具查看 `PATH`。
+
+| 插件 | 目标 | 产物 | 环境变量 | 公开文档 |
+| --- | --- | --- | --- | --- |
+| `rockchip_rknn2` | RK3588 系列（含 RK3588S，target 为 `rk3588`）、RK3576、RK3568、RK3566、RK3562、RV1103、RV1103B、RV1106、RV1106B、RV1126B、RK2118 | `.rknn` | `RKNN_TOOLKIT2_PYTHON` | https://github.com/airockchip/rknn-toolkit2 |
+| `rockchip_rknn1` | RK3399Pro、RV1126、RV1109、RK1808 | `.rknn` | `RKNN_TOOLKIT_PYTHON` | https://github.com/airockchip/rknn-toolkit |
+| `amlogic_amlnn` | A311D2（T7，ID `003`）、S905X5（ID `005`）、A311Y3（`007`）、C305X2（`008`）、A123X | `.adla` | `AMLNN_PYTHON` | https://github.com/Amlogic-NN/amlnn-toolkit |
+| `amlogic_acuity` | A311D（`--kboard VIM3`）、S905D3（`--kboard VIM3L`） | `.nb` | `AML_NPU_SDK` 或 `AML_NPU_CONVERT` | https://github.com/khadas/aml_npu_sdk |
+| `nvidia_jetson` | Jetson Nano、Orin Nano、Orin NX、AGX Orin，并选择 TensorRT 版本 | `.engine` | `TRTEXEC` | https://developer.nvidia.com/embedded/jetpack |
+| `horizon_hb_mapper` | 旭日 X5（`bayes-e`）、X3（`bernoulli2`）、征程 J5（`bayes`） | `.bin` | `HB_MAPPER` | https://developer.d-robotics.cc/oe_x5_doc/ |
+
+几点和官方文档有关的限制：
+
+- RKNN-Toolkit2 与旧版 RKNN-Toolkit 不兼容，所以是两个插件、两个解释器。官方工具链还支持 RK1806，本次目标列表没有单列。
+- RK2118 不走默认的 w8a8。插件在这个组合上直接拒绝。
+- A123X 出现在 [amlnn-model-playground](https://github.com/Amlogic-NN/amlnn-model-playground) 的支持矩阵里，和 C305X2 同一组。`amlnn_toolkit` 的 platform 表只把 `008` 标成 C305X2，没有单独编号。选择 A123X 时仍传入 `PRODUCT_PID0XA008`，清单里会写明这一点。S905X5 的官方 ID `005` 同时标着 S905D5。
+- 旧款 A311D、S905D3 不走 amlnn-toolkit。公开入口是 Khadas 整理的 `aml_npu_sdk`（Acuity）。S905D3 的 pegasus 流程不支持 int16，插件使用文档中的 `asymmetric_affine`。
+- Jetson Nano 只对应 JetPack 4.6.x / TensorRT 8.2.1。Orin Nano、Orin NX、AGX Orin 可选 TensorRT 8.5.2（JetPack 5.1.x）或 10.3.0（JetPack 6.1 / 6.2.x）。`trtexec` 生成的 engine 绑在当前设备和这个 TensorRT 版本上。机器不是所选开发板，或读到的版本不一致时，不会写出 engine。
+- `hb_mapper` 的 `skip` 校准是官方提供的随机数据路径，清单会标明这份 `.bin` 不能用来对精度。`default` 需要校准图片。`bernoulli2` 在文档里由 X/J3 系列共用，插件按 X3 提供这一项。
+
+没有 SDK 时可以这样验证：
+
+```bash
+cd backend && python -m pytest tests/test_vendor_plugins.py
+```
+
+这些测试用假的工具链检查目标型号、缺工具时的错误，以及成功时 zip 里的 `manifest.json` 和产物文件名。它们不会调用真实编译器，也不能代替上板。装好工具后，在芯片转换页选择对应型号；INT8、amlnn 和旧版 Acuity 需要数据集里有校准图片。转换成功后，回到训练详情登记这个包。
 
 ## 许可
 

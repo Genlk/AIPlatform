@@ -11,8 +11,8 @@ export function MetricChart({ metrics }: { metrics: Metric[] }) {
   const height = 120;
   const points = losses
     .map((loss, index) => {
-      const x = losses.length === 1 ? width / 2 : (index / (losses.length - 1)) * (width - 16) + 8;
-      const y = height - 12 - (loss / max) * (height - 24);
+      const x = losses.length === 1 ? width / 2 : (index / (losses.length - 1)) * (width - 24) + 12;
+      const y = height - 16 - (loss / max) * (height - 40);
       return `${x},${y}`;
     })
     .join(" ");
@@ -23,7 +23,7 @@ export function MetricChart({ metrics }: { metrics: Metric[] }) {
     <div className="grid gap-3">
       <svg viewBox={`0 0 ${width} ${height}`} className="w-full rounded-lg bg-[#241f1a]">
         <polyline points={points} fill="none" stroke="#e7b089" strokeWidth="2.5" />
-        <text x="10" y="16" fill="#d9cfc2" fontSize="11">
+        <text x="12" y="14" fill="#d9cfc2" fontSize="11">
           损失
         </text>
       </svg>

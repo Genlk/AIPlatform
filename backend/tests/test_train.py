@@ -24,10 +24,24 @@ def _train(client: TestClient, dataset_id: str, task: str, framework: str = "pyt
     )
     assert created.status_code == 200, created.text
     job = created.json()
+    assert job["hyperparameters"]["epochs"] == 1
+    assert job["task"] == task
+    assert job["framework"] == framework
+    assert job["version"] >= 1
+    assert job["gate_status"] == "pending"
     execute_train(job["id"])
     detail = client.get(f"/api/jobs/{job['id']}")
     assert detail.status_code == 200
     return detail.json()
+
+
+def _release(client: TestClient, job: dict) -> None:
+    assert job["gate_status"] == "passed", job.get("gate_result") or job.get("error")
+    blocked = client.get(f"/api/artifacts/{job['artifact_id']}/download")
+    assert blocked.status_code == 409
+    exported = client.post(f"/api/jobs/{job['id']}/export")
+    assert exported.status_code == 200, exported.text
+    assert exported.json()["exported"] is True
 
 
 def test_pytorch_tasks_export_onnx_and_plugins_package() -> None:
@@ -42,12 +56,18 @@ def test_pytorch_tasks_export_onnx_and_plugins_package() -> None:
             job = _train(client, dataset_id, task)
             assert job["status"] == "succeeded", (task, job["error"])
             assert job["metrics"], task
+            tracked = client.get(f"/api/experiments/{job['id']}")
+            assert tracked.status_code == 200
+            assert tracked.json()["dataset_id"] == dataset_id
+            assert tracked.json()["hyperparameters"]["image_size"] == 64
+            _release(client, job)
             blob = client.get(f"/api/artifacts/{job['artifact_id']}/download")
             assert blob.status_code == 200
             model = onnx.load_from_string(blob.content)
             onnx.checker.check_model(model)
 
         packaged = _train(client, dataset_id, "classification")
+        _release(client, packaged)
         for plugin_id, config in (
             ("generic_ort", {"calibration_limit": 2}),
             ("dynamic_int8", {"weight_type": "QInt8"}),

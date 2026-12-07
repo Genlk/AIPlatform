@@ -12,12 +12,26 @@ from app.auth.deps import require_writer
 from app.auth.service import record_audit
 from app.config import settings
 from app.database import get_db
-from app.models import Artifact, ConvertJob, Dataset, TrainJob, now_iso
+from app.gates import GateError, resolve_gate
+from app.models import Artifact, ConvertJob, Dataset, ModelRelease, ModelSeries, TrainJob, now_iso
+from app.services.publish import is_released, load_json, release_block_reason
 from app.services.runner import read_log_tail
 from app.services.storage import get_version, latest_version
 from app.tasks.catalog import task_ids
 
 router = APIRouter(prefix="/api", tags=["jobs"])
+
+
+class GateCheckIn(BaseModel):
+    metric: str
+    op: str
+    threshold: float
+
+
+class GateIn(BaseModel):
+    name: str = "custom"
+    description: str = ""
+    checks: list[GateCheckIn] = Field(default_factory=list)
 
 
 class TrainCreate(BaseModel):
@@ -26,6 +40,7 @@ class TrainCreate(BaseModel):
     task: str
     framework: str
     config: dict = Field(default_factory=dict)
+    gate: GateIn | None = None
 
 
 class ConvertCreate(BaseModel):
@@ -34,26 +49,68 @@ class ConvertCreate(BaseModel):
     config: dict = Field(default_factory=dict)
 
 
-def train_payload(db: Session, job: TrainJob) -> dict:
+def train_payload(db: Session, job: TrainJob, *, detail: bool = False) -> dict:
     dataset = db.get(Dataset, job.dataset_id)
     artifact = db.get(Artifact, job.artifact_id) if job.artifact_id else None
-    return {
+    hyperparameters = json.loads(job.config_json or "{}")
+    gate = load_json(job.gate_json)
+    gate_result = load_json(job.gate_result_json)
+    released = bool(artifact and is_released(db, artifact))
+    payload = {
         "id": job.id,
         "dataset_id": job.dataset_id,
         "dataset_name": dataset.name if dataset else "",
         "version": job.version,
         "task": job.task,
         "framework": job.framework,
-        "config": json.loads(job.config_json or "{}"),
+        "config": hyperparameters,
+        "hyperparameters": hyperparameters,
         "status": job.status,
         "error": job.error,
         "metrics": json.loads(job.metrics_json or "[]"),
         "artifact_id": job.artifact_id,
         "artifact_size": artifact.size_bytes if artifact else 0,
+        "gate": gate or None,
+        "gate_status": job.gate_status or ("pending" if gate else ""),
+        "gate_result": gate_result or None,
+        "exported": released,
         "created_at": job.created_at,
         "started_at": job.started_at,
         "finished_at": job.finished_at,
+        "packages": [],
+        "releases": [],
     }
+    if not detail:
+        return payload
+    if artifact is not None:
+        packages = db.scalars(
+            select(ConvertJob).where(ConvertJob.artifact_id == artifact.id).order_by(ConvertJob.created_at.desc())
+        ).all()
+        payload["packages"] = [
+            {
+                "id": item.id,
+                "plugin_id": item.plugin_id,
+                "status": item.status,
+                "ready": bool(item.package_path),
+                "created_at": item.created_at,
+            }
+            for item in packages
+        ]
+    releases = db.scalars(select(ModelRelease).where(ModelRelease.job_id == job.id)).all()
+    linked: list[dict] = []
+    for item in releases:
+        series = db.get(ModelSeries, item.series_id)
+        linked.append(
+            {
+                "series_id": item.series_id,
+                "series_name": series.name if series else "",
+                "version": item.version,
+                "kind": item.kind,
+                "active": bool(series and series.active_version == item.version),
+            }
+        )
+    payload["releases"] = linked
+    return payload
 
 
 def artifact_payload(db: Session, artifact: Artifact) -> dict:
@@ -75,6 +132,8 @@ def artifact_payload(db: Session, artifact: Artifact) -> dict:
         "outputs": meta.get("outputs", []),
         "image_size": meta.get("image_size"),
         "meta": meta,
+        "released": is_released(db, artifact),
+        "released_at": artifact.released_at,
     }
 
 
@@ -83,6 +142,7 @@ def convert_payload(db: Session, job: ConvertJob) -> dict:
     return {
         "id": job.id,
         "artifact_id": job.artifact_id,
+        "job_id": artifact.job_id if artifact else "",
         "plugin_id": job.plugin_id,
         "config": json.loads(job.config_json or "{}"),
         "status": job.status,
@@ -122,6 +182,10 @@ def create_job(body: TrainCreate, request: Request, db: Session = Depends(get_db
         version = latest.version
     elif get_version(db, dataset.id, version) is None:
         raise HTTPException(status_code=404, detail="数据集版本不存在")
+    try:
+        gate = resolve_gate(db, body.task, body.gate.model_dump() if body.gate else None)
+    except GateError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
     job = TrainJob(
         dataset_id=dataset.id,
         version=version,
@@ -129,6 +193,8 @@ def create_job(body: TrainCreate, request: Request, db: Session = Depends(get_db
         framework=body.framework,
         config_json=json.dumps(body.config, ensure_ascii=False),
         status="queued",
+        gate_json=json.dumps(gate, ensure_ascii=False),
+        gate_status="pending",
         created_at=now_iso(),
     )
     db.add(job)
@@ -157,7 +223,7 @@ def get_job(job_id: str, db: Session = Depends(get_db)) -> dict:
     job = db.get(TrainJob, job_id)
     if job is None:
         raise HTTPException(status_code=404, detail="训练任务不存在")
-    return train_payload(db, job)
+    return train_payload(db, job, detail=True)
 
 
 @router.post("/jobs/{job_id}/cancel")
@@ -172,7 +238,7 @@ def cancel_job(job_id: str, request: Request, db: Session = Depends(get_db)) -> 
     job.finished_at = now_iso()
     job.error = "已取消"
     db.commit()
-    return train_payload(db, job)
+    return train_payload(db, job, detail=True)
 
 
 @router.get("/jobs/{job_id}/log")
@@ -202,6 +268,9 @@ def download_artifact(artifact_id: str, db: Session = Depends(get_db)) -> FileRe
     artifact = db.get(Artifact, artifact_id)
     if artifact is None:
         raise HTTPException(status_code=404, detail="产物不存在")
+    blocked = release_block_reason(db, artifact)
+    if blocked:
+        raise HTTPException(status_code=409, detail=blocked)
     path = settings.data_dir / artifact.storage_path
     if not path.is_file():
         raise HTTPException(status_code=404, detail="ONNX 文件不存在")
@@ -220,6 +289,9 @@ def create_convert(body: ConvertCreate, request: Request, db: Session = Depends(
         get_plugin(body.plugin_id)
     except KeyError as exc:
         raise HTTPException(status_code=422, detail="未知转换插件") from exc
+    blocked = release_block_reason(db, artifact)
+    if blocked:
+        raise HTTPException(status_code=409, detail=blocked)
     job = ConvertJob(
         artifact_id=artifact.id,
         plugin_id=body.plugin_id,

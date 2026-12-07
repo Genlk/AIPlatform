@@ -60,6 +60,15 @@ def _migrate() -> None:
         "dataset_versions": {
             "summary_json": "TEXT DEFAULT '{}'",
         },
+        "train_jobs": {
+            "gate_json": "TEXT DEFAULT ''",
+            "gate_status": "VARCHAR(20) DEFAULT ''",
+            "gate_result_json": "TEXT DEFAULT ''",
+        },
+        "artifacts": {
+            "released": "INTEGER DEFAULT 0",
+            "released_at": "VARCHAR(40) DEFAULT ''",
+        },
     }
     with engine.begin() as conn:
         for table, columns in additions.items():

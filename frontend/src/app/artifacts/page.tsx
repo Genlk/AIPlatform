@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { EmptyBlock, ErrorBlock, LoadingBlock } from "@/components/states";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { api, mediaUrl } from "@/lib/api";
 import { categoryName, formatBytes, formatTime, taskName } from "@/lib/labels";
@@ -25,7 +26,7 @@ export default function ArtifactsPage() {
     <div className="mx-auto grid max-w-6xl gap-5">
       <div>
         <h1 className="font-heading text-3xl tracking-tight">产物</h1>
-        <p className="mt-1 text-sm text-muted-foreground">训练和部署的边界是 ONNX。这里保存模型文件、类别映射和输入约定。</p>
+        <p className="mt-1 text-sm text-muted-foreground">训练和部署的边界是 ONNX。没有通过评估并导出之前，文件不能下载，也不能拿去转换。</p>
       </div>
       {rows.length === 0 ? (
         <EmptyBlock title="还没有 ONNX" body="先完成一次训练。成功后模型会出现在这里，也可以直接下载。" />
@@ -42,13 +43,22 @@ export default function ArtifactsPage() {
                     {artifact.dataset_name} · v{artifact.version} · {formatBytes(artifact.size_bytes)} · {formatTime(artifact.created_at)}
                   </div>
                 </div>
-                <div className="flex gap-2">
-                  <Button size="sm" variant="outline" nativeButton={false} render={<a href={mediaUrl(`/api/artifacts/${artifact.id}/download`)} />}>
-                    下载
-                  </Button>
-                  <Button size="sm" nativeButton={false} render={<Link href={`/convert?artifact=${artifact.id}`} />}>
-                    转换
-                  </Button>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Badge variant={artifact.released ? "default" : "secondary"}>{artifact.released ? "已导出" : "未导出"}</Badge>
+                  {artifact.released ? (
+                    <>
+                      <Button size="sm" variant="outline" nativeButton={false} render={<a href={mediaUrl(`/api/artifacts/${artifact.id}/download`)} />}>
+                        下载
+                      </Button>
+                      <Button size="sm" nativeButton={false} render={<Link href={`/convert?artifact=${artifact.id}`} />}>
+                        转换
+                      </Button>
+                    </>
+                  ) : (
+                    <Button size="sm" variant="outline" nativeButton={false} render={<Link href={`/training/${artifact.job_id}`} />}>
+                      去评估
+                    </Button>
+                  )}
                 </div>
               </div>
               <div className="mt-2 text-xs text-muted-foreground">

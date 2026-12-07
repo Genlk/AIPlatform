@@ -11,7 +11,8 @@ from fastapi.responses import JSONResponse
 from app.auth.service import COOKIE, resolve_session, seed_identity
 from app.config import settings
 from app.database import SessionLocal, init_db
-from app.routers import annotations, auth, catalog, datasets, imports, jobs
+from app.gates import seed_gates
+from app.routers import annotations, auth, catalog, datasets, imports, jobs, registry, tracking
 from app.services.storage import seed_sample_if_empty
 from app.worker import worker_loop
 
@@ -25,6 +26,7 @@ async def lifespan(_app: FastAPI):
         db = SessionLocal()
         try:
             seed_identity(db)
+            seed_gates(db)
             if settings.auto_seed:
                 seed_sample_if_empty(db)
         finally:
@@ -40,7 +42,7 @@ async def lifespan(_app: FastAPI):
         thread.join(timeout=2)
 
 
-app = FastAPI(title="KMLOPS", version="0.2.0", lifespan=lifespan)
+app = FastAPI(title="KMLOPS", version="0.3.0", lifespan=lifespan)
 
 _PUBLIC = {
     ("GET", "/"),
@@ -95,6 +97,8 @@ app.include_router(datasets.router)
 app.include_router(imports.router)
 app.include_router(annotations.router)
 app.include_router(jobs.router)
+app.include_router(tracking.router)
+app.include_router(registry.router)
 
 
 @app.get("/")

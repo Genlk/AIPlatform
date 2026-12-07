@@ -88,3 +88,20 @@ export const METRIC_NAME: Record<string, string> = {
   keypoint_distance: "关键点距离",
   line_distance: "折线距离",
 };
+
+export function metricName(id: string) {
+  return METRIC_NAME[id] ?? id;
+}
+
+export function gateStatusName(id: string) {
+  if (id === "passed") return "门禁通过";
+  if (id === "failed") return "门禁未过";
+  if (id === "pending") return "待评估";
+  return "";
+}
+
+export function releaseKindName(id: string) {
+  if (id === "onnx") return "ONNX";
+  if (id === "package") return "芯片包";
+  return id;
+}

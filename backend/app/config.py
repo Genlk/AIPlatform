@@ -87,7 +87,7 @@ class Settings:
         return os.environ.get("KMLOPS_COOKIE_SECURE", "0") == "1"
 
     def ensure_dirs(self) -> None:
-        for name in ("datasets", "jobs", "artifacts", "packages", "tmp"):
+        for name in ("datasets", "jobs", "artifacts", "packages", "registry", "tmp"):
             (self.data_dir / name).mkdir(parents=True, exist_ok=True)
 
 
